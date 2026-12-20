@@ -61,16 +61,6 @@ Set `CHROME_PATH` to use a specific Chromium binary. The 16 properties cover pag
 - **Production**: deployment, observability, testing, security, reliability checklist.
 - **Reference**: mastery checklist, glossary, resource library.
 
-## Lecture distillation
-
-Each phase carries a "From the lecture hall" block distilled from the actual subtitle tracks of the listed courses, not from memory. The WebVTT files were cleaned (timestamps and rolling duplicates removed) and read in full for the following lectures:
-
-- Operating Systems: *Process vs Thread*, *Concurrency*, *Asynchronous IO*, *What really happens in a file IO*
-- Backend Engineering: *Stateful vs Stateless*, *Backend Idempotency*, *WebSockets*
-- Books: OSTEP §39.6 (fsync) and §42.3 (write-ahead logging), and Hoare's CSP (1978)
-
-The Neetcode courses ship video only, with no subtitles or slides, so they are referenced as prerequisites but not quoted.
-
 ## Interactions
 
 - **Contents command palette**: `⌘K`, `Ctrl+K`, `/`, or the masthead Contents button. Filters every section as you type, arrow keys move, Enter opens, Escape closes and returns focus, click outside closes. It opens instantly with no motion, and works on the home page and every section page.

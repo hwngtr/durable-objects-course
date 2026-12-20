@@ -401,35 +401,6 @@ export default {
         <p><strong>Why it matters here.</strong> DO methods are RPC by default. Retries are at-least-once. Any handler that touches the outside world must tolerate running twice, or it will eventually double-charge someone.</p>
         <p><strong>You know it when</strong> you reach for an idempotency key before you reach for a retry loop.</p>
 
-        <h3>8 · The actor model</h3>
-        <p><strong>What it is.</strong> Isolated entities with private state that communicate only by messages. No shared memory, no locks. Hoare's 1978 CSP paper is the intellectual ancestor of the message-passing view.</p>
-        <p><strong>Why it matters here.</strong> Durable Objects are actors with a global address book and a database. Once you see the shape, Erlang and Orleans experience transfers directly.</p>
-        <p><strong>You know it when</strong> you stop asking "how do I lock this?" and start asking "which actor owns this state?"</p>
-
-        <h3>How these courses teach</h3>
-        <p>I read the subtitle tracks of these courses directly. These are Hussein Nasser's courses, and the teaching has a recognizable style worth naming, because you can copy it into your own study.</p>
-        <p><strong>He starts from a problem, not an API.</strong> Threads are introduced only after he has established the cost of making a whole new process. The question comes first: <em>why do we need this new concept?</em> The definition arrives as a consequence.</p>
-        <p><strong>He argues with himself.</strong> Mid-lecture he says the process has dedicated memory, then immediately points out that fork shares pages. <em>"I'm going to contradict myself in that very statement."</em> The contradiction is the lesson: virtual memory looks private and shares underneath.</p>
-        <p><strong>He grounds abstractions in real incidents.</strong> Postgres caps connections because each one is a process. Redis forks to snapshot, and copy-on-write keeps the child reading the old pages. Python's reference counting turned reads into writes and triggered copy storms. Google paid a million dollars in io_uring bounties and disabled it for a while. These stories make the theory stick.</p>
-        <p><strong>He draws the machine.</strong> Kernel queues, page tables, receive buffers, the epoll interest list. He walks the exact path of a byte from your code to the disk or the wire.</p>
-        <p><strong>He admits what is unresolved.</strong> Definitions are contentious and he says so. Some problems have no clean answer yet.</p>
-
-        <div class="quote-grid">
-          <div class="quote-card">"Why do we need this new concept?"<span>style: problem before definition</span></div>
-          <div class="quote-card">"Nothing is free, my friend."<span>style: cost is always part of the design</span></div>
-          <div class="quote-card">"Not understanding is part of the joy."<span>style: patience over false mastery</span></div>
-          <div class="quote-card">"Definitions go nowhere, so take those with a grain of salt."<span>style: behavior over labels</span></div>
-        </div>
-
-        <div class="callout tip">
-          <span class="callout-title">A study protocol copied from his style</span>
-          <p>For each topic, write the pain point first. Draw the memory or queue picture second. Find one real incident that shows the failure third. Then write the code, and finally explain what still confuses you. If you skip the last step, you stop learning at the point where it gets interesting.</p>
-        </div>
-
-        <div class="callout note">
-          <span class="callout-title">What could be extracted</span>
-          <p>The three Udemy courses ship 169 subtitle tracks, so every one of their lectures is available as text. The Neetcode courses contain only video files, with no subtitles or slides. They appear as prerequisite references, but I cannot quote them.</p>
-        </div>
       </section>
 
       
@@ -441,20 +412,19 @@ export default {
           <h2>Foundations</h2>
         </header>
 
-        <aside class="lecture" aria-label="Lecture notes from the operating systems course">
+        <aside class="lecture" aria-label="Background notes on processes and threads">
           <header class="lecture-head">
-            <span class="lecture-kicker">From the lecture hall</span>
+            <span class="lecture-kicker">Background</span>
             <h4>A thread is a lighter-weight process, and that is the problem</h4>
-            <p class="lecture-src">Fundamentals of Operating Systems · 06. Process Management/2. Process vs Thread.vtt</p>
           </header>
           <div class="lecture-body">
             <p><strong>The idea.</strong> A process is an instance of a program with its own virtual address space, stack, heap, text and data, plus a process control block in the kernel holding registers, the page table, file descriptors and scheduling metadata. A thread is a lighter-weight process. It shares the code, data, heap, page table and open file descriptors of its parent, but gets its own program counter, registers and stack.</p>
-            <p><strong>Why threads exist.</strong> A new process means a new virtual memory mapping, a new stack, a new heap and a new control block. Threads reuse all of it. The lecturer's framing is almost minimalist: give me a new program counter and a new stack, and I am happy.</p>
-            <p><strong>The catch.</strong> Because threads share the heap, one thread can read or corrupt another thread's data. The isolation that processes give you is gone. He calls threads "not secure", then explains why the cheap implementation still won.</p>
-            <p><strong>How it is taught.</strong> A cost argument first, then kernel structures (process and thread tables), then a copy-on-write demo, then real systems. Postgres forks a backend process per connection, so it caps connections and we pool them. Redis forks to snapshot while copy-on-write feeds the child old pages. A Python reference-count bug made every read of <code>None</code> a write, so every fork copied. He ends by admitting he does not understand everything either.</p>
-            <p><strong>For Durable Objects.</strong> An object is closer to a process than a thread: private memory, private storage, no shared heap with other objects. The shared-isolate caveat is his thread warning at a different layer. Several objects can share an isolate, so long synchronous work in one delays its neighbors. The platform answers the shared-state hazard structurally: one owner per piece of state, messages instead of shared variables.</p>
+            <p><strong>Why threads exist.</strong> A new process means a new virtual memory mapping, a new stack, a new heap and a new control block. Threads reuse all of it. The framing is almost minimalist: a new program counter and a new stack are enough.</p>
+            <p><strong>The catch.</strong> Because threads share the heap, one thread can read or corrupt another thread's data. The isolation that processes give you is gone. Threads are "not secure", yet the cheap implementation still won.</p>
+            <p><strong>In real systems.</strong> A cost argument first, then kernel structures (process and thread tables), then a copy-on-write demo. Postgres forks a backend process per connection, so it caps connections and we pool them. Redis forks to snapshot while copy-on-write feeds the child old pages. A Python reference-count bug made every read of <code>None</code> a write, so every fork copied.</p>
+            <p><strong>For Durable Objects.</strong> An object is closer to a process than a thread: private memory, private storage, no shared heap with other objects. The shared-isolate caveat is the same warning at a different layer. Several objects can share an isolate, so long synchronous work in one delays its neighbors. The platform answers the shared-state hazard structurally: one owner per piece of state, messages instead of shared variables.</p>
           </div>
-          <blockquote class="lecture-quote">"A thread is really nothing but a lighter weight process."<cite>06. Process Management/2. Process vs Thread</cite></blockquote>
+          <blockquote class="lecture-quote">"A thread is really nothing but a lighter weight process."</blockquote>
         </aside>
 
         <h3>The event loop is the whole machine</h3>
@@ -562,19 +532,18 @@ async function getUniqueNumber() {
           <h2>First contact</h2>
         </header>
 
-        <aside class="lecture" aria-label="Lecture notes from the operating systems course">
+        <aside class="lecture" aria-label="Background notes on processes and threads">
           <header class="lecture-head">
-            <span class="lecture-kicker">From the lecture hall</span>
+            <span class="lecture-kicker">Background</span>
             <h4>The listener, the acceptor, and why file descriptors matter</h4>
-            <p class="lecture-src">Fundamentals of Operating Systems · 06. Process Management/2. Process vs Thread.vtt</p>
           </header>
           <div class="lecture-body">
             <p><strong>The idea.</strong> <code>listen()</code> turns a socket into a listening file descriptor. <code>accept()</code> is a syscall that switches to kernel mode and pulls one pending connection from the accept queue, returning a new file descriptor for that client. In Linux everything is a file, so a connection, a listening socket, and a file on disk are all descriptors in the process table.</p>
             <p><strong>Why threads show up here.</strong> A thread inherits its parent's open descriptors. That is why several threads can call <code>accept()</code> on the same listening socket, each getting its own connection. It is the seed of every server architecture: listener, acceptor, reader, worker.</p>
-            <p><strong>How it is taught.</strong> He follows the syscall into the kernel, then asks the practical question: <em>"How fast can you accept connections?"</em> If you accept too slowly, the queue fills and clients suffer. That single sentence explains backlog tuning, overload errors and connection limits.</p>
+            <p><strong>In practice.</strong> Follow the syscall into the kernel, then ask the practical question: <em>"How fast can you accept connections?"</em> If you accept too slowly, the queue fills and clients suffer. That single sentence explains backlog tuning, overload errors and connection limits.</p>
             <p><strong>For Durable Objects.</strong> The platform is your listener and acceptor. A stub call is a connection to one object, and the object's own queue absorbs bursts until it reports overload. You never touch the kernel queue, but you feel it: the soft limit near 1,000 requests per second, and <code>overloaded</code> errors when you exceed it.</p>
           </div>
-          <blockquote class="lecture-quote">"How fast can you accept connections."<cite>06. Process Management/2. Process vs Thread</cite></blockquote>
+          <blockquote class="lecture-quote">"How fast can you accept connections."</blockquote>
         </aside>
 
         <h3>The anatomy of the class</h3>
@@ -710,20 +679,19 @@ curl https://counter.&lt;your-subdomain&gt;.workers.dev/increment</code></pre>
           <h2>Storage</h2>
         </header>
 
-        <aside class="lecture" aria-label="Lecture and book notes on I/O and durability">
+        <aside class="lecture" aria-label="Background notes on I/O and durability">
           <header class="lecture-head">
-            <span class="lecture-kicker">From the lecture hall and the book</span>
+            <span class="lecture-kicker">Background</span>
             <h4>What a write really promises</h4>
-            <p class="lecture-src">Fundamentals of Operating Systems · 07. Storage Management/4. What really happens in a file IO.vtt · OSTEP §39.6 and §42.3</p>
           </header>
           <div class="lecture-body">
             <p><strong>The idea.</strong> <code>read()</code> finds the descriptor, then the inode, then the file-system block, which maps to a logical block address and finally a physical one. Data is copied from the page cache into your user buffer, so a read is two copies, not one. <code>write()</code> is the mirror image: your bytes land in the page cache and the kernel flushes them to the device whenever it decides to.</p>
-            <p><strong>Why fsync exists.</strong> Most of the time a write only means "at some point in the future". OSTEP: the file system buffers writes in memory, and a crash before the flush loses them. <code>fsync(fd)</code> forces all dirty data for that file to disk and returns when the writes complete. It even notes a detail people miss: when you create a file, you may also need to fsync the directory.</p>
-            <p><strong>The journal.</strong> OSTEP's write-ahead logging section is the cleanest explanation of durability: "before overwriting the structures in place, first write down a little note ... describing what you are about to do." On recovery you replay the note. The journal trades a little work on every update for a lot less work after a crash.</p>
-            <p><strong>How it is taught.</strong> He walks the byte's whole journey with concrete numbers: 4096-byte sectors, page cache lookups, LBA translation, SSD flash translation layers. Then the book zooms out to the guarantee.</p>
+            <p><strong>Why fsync exists.</strong> Most of the time a write only means "at some point in the future". The file system buffers writes in memory, and a crash before the flush loses them. <code>fsync(fd)</code> forces all dirty data for that file to disk and returns when the writes complete. One detail people miss: when you create a file, you may also need to fsync the directory.</p>
+            <p><strong>The journal.</strong> Write-ahead logging is the cleanest explanation of durability: "before overwriting the structures in place, first write down a little note ... describing what you are about to do." On recovery you replay the note. The journal trades a little work on every update for a lot less work after a crash.</p>
+            <p><strong>The byte's journey.</strong> Concrete numbers: 4096-byte sectors, page cache lookups, LBA translation, SSD flash translation layers. Then the guarantee.</p>
             <p><strong>For Durable Objects.</strong> This is the exact machinery under your feet. <mark>SQLite runs in WAL mode inside the object.</mark> A write lands in cache and the log, then replicates. The output gate exists because acknowledging before the commit is a data-loss bug, not an optimization. Awaiting <code>put()</code> is your fsync. Not awaiting it is safe only because the runtime holds the response until the commit.</p>
           </div>
-          <blockquote class="lecture-quote">"Before overwriting the structures in place, first write down a little note ... describing what you are about to do."<cite>OSTEP, §42.3 Write-Ahead Logging</cite></blockquote>
+          <blockquote class="lecture-quote">"Before overwriting the structures in place, first write down a little note ... describing what you are about to do."</blockquote>
         </aside>
 
         <h3>Two APIs, one database</h3>
@@ -852,19 +820,18 @@ this.ctx.abort("restored from bookmark", { retryAlarm: false });</code></pre>
 
         <p>The operating-systems course states the goal plainly: we want to execute a series of instructions atomically. Threads solve it with locks. Durable Objects solve the common cases in the runtime, so the natural code is also the correct code.</p>
 
-        <aside class="lecture" aria-label="Lecture notes on concurrency and idempotency">
+        <aside class="lecture" aria-label="Background notes on concurrency and idempotency">
           <header class="lecture-head">
-            <span class="lecture-kicker">From the lecture hall</span>
+            <span class="lecture-kicker">Background</span>
             <h4>The lost update, the mutex, and the double payment</h4>
-            <p class="lecture-src">Fundamentals of Operating Systems · 06. Process Management/4. Concurrency.vtt · Fundamentals of Backend Engineering · 05. Backend Execution Patterns/11. Backend Idempotency.vtt</p>
           </header>
           <div class="lecture-body">
             <p><strong>The idea.</strong> Two threads increment the same variable. Both read 1 into their own registers, both add, both store 2. One increment vanished. The fix is a mutex, a binary lock with ownership: only the acquirer may release it. A semaphore is a counter without ownership, so any holder can signal it. A thread that dies holding a mutex can deadlock everything.</p>
             <p><strong>The second half.</strong> A client times out after sending a request. The request was processed, but the client never learned that. It retries, and the comment is posted twice, or the payment runs twice. Idempotency means a request can repeat without changing the outcome. The practical recipes are a unique request ID with a dedupe record, an upsert, and a unique constraint. GET must stay side-effect free, because browsers and proxies retry it without asking.</p>
-            <p><strong>How it is taught.</strong> He walks both timelines instruction by instruction, then pivots to systems: Postgres connection limits, sticky sessions, JWT versus server sessions, and the uncomfortable fact that nothing is free.</p>
+            <p><strong>In practice.</strong> Both timelines matter instruction by instruction, then the systems view: Postgres connection limits, sticky sessions, JWT versus server sessions, and the uncomfortable fact that nothing is free.</p>
             <p><strong>For Durable Objects.</strong> The <span class="term">input gate</span> is a mutex the runtime holds across requests. It protects the read-modify-write that starts a storage operation, but not two calls launched from one event. Retries are at-least-once, so the idempotency lecture applies directly: unique keys in SQLite, dedupe rows, idempotency headers on external calls.</p>
           </div>
-          <blockquote class="lecture-quote">"The client timeout has hit. The request was actually processed, but the client didn't know."<cite>05. Backend Execution Patterns/11. Backend Idempotency</cite></blockquote>
+          <blockquote class="lecture-quote">"The client timeout has hit. The request was actually processed, but the client didn't know."</blockquote>
         </aside>
 
         <h3>The input gate</h3>
@@ -970,20 +937,19 @@ export class Orders extends DurableObject {
           <h2>Alarms and time</h2>
         </header>
 
-        <aside class="lecture" aria-label="Lecture notes on asynchronous I/O">
+        <aside class="lecture" aria-label="Background notes on asynchronous I/O">
           <header class="lecture-head">
-            <span class="lecture-kicker">From the lecture hall</span>
+            <span class="lecture-kicker">Background</span>
             <h4>One blocked read stops the whole loop</h4>
-            <p class="lecture-src">Fundamentals of Operating Systems · 08. Socket Management/6. Asynchronous IO.vtt</p>
           </header>
           <div class="lecture-body">
             <p><strong>The idea.</strong> Most kernel I/O is blocking. A <code>read()</code> on an empty receive buffer does not return, and <code>accept()</code> waits when there are no connections. In a single-threaded server, one slow client freezes every other connection behind it. That is the entire motivation for asynchronous I/O.</p>
             <p><strong>Two philosophies.</strong> Readiness means the kernel tells you a descriptor is ready, and you perform the call yourself. Completion means you submit a job and the kernel does the work and reports back. Files fit completion, not readiness, because a file is always "ready", it just takes time.</p>
             <p><strong>The evolution.</strong> <code>select()</code> copies a set of descriptors into the kernel and scans all of them after one becomes ready. <code>epoll()</code> registers interest once, lets the kernel maintain the ready list, and returns only the events that fired. Level-triggered repeats an event while it stays ready. Edge-triggered reports the change once, which is more efficient and harder to get right. <code>io_uring</code> shares submission and completion queues in memory, so there are almost no syscalls, at the price of a large shared-memory attack surface.</p>
-            <p><strong>How it is taught.</strong> Pseudo-code with ten connections, then the kernel structures, then the story of Google's security team paying out a million dollars in io_uring bounties and disabling it on ChromeOS and Android. Finally libuv, which hides all of it and adds a thread pool for files, DNS and crypto.</p>
+            <p><strong>In practice.</strong> Pseudo-code with ten connections, then the kernel structures, then Google's security team paying out a million dollars in io_uring bounties and disabling it on ChromeOS and Android. Finally libuv, which hides all of it and adds a thread pool for files, DNS and crypto.</p>
             <p><strong>For Durable Objects.</strong> Your object is that loop. Alarms are another event source in it. While synchronous work runs, no event runs, not a WebSocket message and not an alarm. Hibernation means the loop has no events and no pending I/O. The input gate is the runtime deferring events while storage is in flight.</p>
           </div>
-          <blockquote class="lecture-quote">"This is an infinite loop you call epoll with."<cite>08. Socket Management/6. Asynchronous IO</cite></blockquote>
+          <blockquote class="lecture-quote">"This is an infinite loop you call epoll with."</blockquote>
         </aside>
 
         <h3>The API is small</h3>
@@ -1071,20 +1037,19 @@ async alarm(alarmInfo) {
           <h2>Real-time WebSockets</h2>
         </header>
 
-        <aside class="lecture" aria-label="Lecture notes on WebSockets">
+        <aside class="lecture" aria-label="Background notes on WebSockets">
           <header class="lecture-head">
-            <span class="lecture-kicker">From the lecture hall</span>
+            <span class="lecture-kicker">Background</span>
             <h4>An HTTP request that escapes into a raw socket</h4>
-            <p class="lecture-src">Fundamentals of Backend Engineering · 03. Protocols/10. WebSockets.vtt</p>
           </header>
           <div class="lecture-body">
             <p><strong>The idea.</strong> HTTP/1.0 closed the connection after every request. Keep-alive made connections persistent. WebSocket reuses that persistent connection with an upgrade handshake: a normal GET with <code>Upgrade: websocket</code> and a key, answered by <code>101 Switching Protocols</code>. After that the connection is bidirectional and no longer HTTP.</p>
             <p><strong>Why not expose TCP to the browser?</strong> Because TCP reaches anything, and a browser tab is untrusted code. The HTTP umbrella gives the browser a controlled place to stand. The upgrade is the controlled escape hatch.</p>
             <p><strong>The costs.</strong> Proxies must understand upgrades or the socket dies in the middle. Idle connections get dropped, so ping and pong exist. The connection is stateful on both sides, which makes horizontal scaling harder than stateless HTTP. Alternatives matter: long polling and server-sent events are plain HTTP and often enough.</p>
-            <p><strong>How it is taught.</strong> The history first, then a live Node.js chat demo where he disconnects a client and shows the server keeping a stale entry. He fixes it by checking the connection state, and leaves the rest as an exercise.</p>
-            <p><strong>For Durable Objects.</strong> The runtime owns the socket, so the object can hibernate while the connection stays open. The <span class="term">Hibernation API</span> is the difference between paying for a socket's whole lifetime and paying only when a message arrives. Attachments replace the closures his demo kept in an array, and tags replace scanning every connection.</p>
+            <p><strong>In practice.</strong> The history first, then a live Node.js chat demo: disconnect a client and the server keeps a stale entry until it checks the connection state.</p>
+            <p><strong>For Durable Objects.</strong> The runtime owns the socket, so the object can hibernate while the connection stays open. The <span class="term">Hibernation API</span> is the difference between paying for a socket's whole lifetime and paying only when a message arrives. Attachments replace the closures that demo kept in an array, and tags replace scanning every connection.</p>
           </div>
-          <blockquote class="lecture-quote">"A bidirectional communication that is designed for the web."<cite>03. Protocols/10. WebSockets</cite></blockquote>
+          <blockquote class="lecture-quote">"A bidirectional communication that is designed for the web."</blockquote>
         </aside>
 
         <h3>Two APIs, very different bills</h3>
@@ -1222,19 +1187,18 @@ async alarm(alarmInfo) {
           <h2>Architecture at scale</h2>
         </header>
 
-        <aside class="lecture" aria-label="Lecture notes on stateful and stateless backends">
+        <aside class="lecture" aria-label="Background notes on stateful and stateless backends">
           <header class="lecture-head">
-            <span class="lecture-kicker">From the lecture hall</span>
+            <span class="lecture-kicker">Background</span>
             <h4>Stateful is not a bad word, and stateless is not a medal</h4>
-            <p class="lecture-src">Fundamentals of Backend Engineering · 02. Backend Communication Design Patterns/10. Stateful vs Stateless.vtt</p>
           </header>
           <div class="lecture-body">
             <p><strong>The idea.</strong> A stateful backend stores state about its clients in memory and depends on that state being there. A stateless backend keeps nothing essential and expects the client to carry state with every request. The honest test: restart the backend while it is idle. Can the client's workflow continue as if nothing happened? If yes, the application is stateless, even if it writes logs to a database.</p>
             <p><strong>The nuance.</strong> The system can be stateful while the application is stateless. A session stored in Postgres makes the backend disposable and the system still depends on the database. Protocols follow the same split. TCP is stateful and UDP is stateless. HTTP is stateless on top of stateful TCP, and QUIC is stateful on top of stateless UDP.</p>
-            <p><strong>How it is taught.</strong> He opens by warning that the definitions are contentious and tells you to take them with a grain of salt. Then he shows a login flow where the session lives in memory, restarts the backend, and the user is thrown back to the login page. Sticky sessions are introduced as the workaround, the database session as the fix.</p>
+            <p><strong>In practice.</strong> The definitions are contentious, so take them with a grain of salt. A login flow where the session lives in memory, then a backend restart, throws the user back to the login page. Sticky sessions are the workaround, the database session is the fix.</p>
             <p><strong>For Durable Objects.</strong> The object is deliberately the stateful piece. Put the state there, and the rest of your system can be disposable Workers that restart without breaking a client. The design question is not "stateful or stateless" but "which entity owns which state, and who is allowed to be restarted".</p>
           </div>
-          <blockquote class="lecture-quote">"A stateful backend stores state about its clients in its memory ... it actually depends on that information being there."<cite>02. Backend Communication Design Patterns/10. Stateful vs Stateless</cite></blockquote>
+          <blockquote class="lecture-quote">"A stateful backend stores state about its clients in its memory ... it actually depends on that information being there."</blockquote>
         </aside>
 
         <h3>Step 1: choose the atom of coordination</h3>
@@ -1401,18 +1365,17 @@ async alarm(alarmInfo) {
           <h2>Internals and self-hosting</h2>
         </header>
 
-        <aside class="lecture" aria-label="Book notes on Communicating Sequential Processes">
+        <aside class="lecture" aria-label="Background notes on message passing">
           <header class="lecture-head">
-            <span class="lecture-kicker">From the bookshelf</span>
+            <span class="lecture-kicker">Background</span>
             <h4>The 1978 argument for message passing</h4>
-            <p class="lecture-src">C.A.R. Hoare · Communicating Sequential Processes (1978)</p>
           </header>
           <div class="lecture-body">
             <p><strong>The idea.</strong> Hoare proposes that input and output are basic programming primitives, and that parallel composition of communicating processes is a fundamental structuring method. Processes do not update shared global variables. They communicate through channels, and parallel composition orders the exchanges.</p>
             <p><strong>Why it matters.</strong> This paper is the intellectual ancestor of the actor model as it is practiced today, and of Go's channels, Erlang's mailboxes and Durable Objects' RPC. The core claim is the same one Cloudflare makes. If the only way to touch state is to send a message to its owner, an entire class of concurrency bugs disappears.</p>
             <p><strong>For Durable Objects.</strong> An object is the process. A method call is the message. Storage is private, and no other object shares it. When you are tempted to reach across objects synchronously, remember the paper's shape: communicate, do not share.</p>
           </div>
-          <blockquote class="lecture-quote">"Input and output are basic primitives of programming ... parallel composition of communicating sequential processes is a fundamental program structuring method."<cite>CSP, abstract, 1978</cite></blockquote>
+          <blockquote class="lecture-quote">"Input and output are basic primitives of programming ... parallel composition of communicating sequential processes is a fundamental program structuring method."</blockquote>
         </aside>
 
         <h3>One object, one place, one thread</h3>

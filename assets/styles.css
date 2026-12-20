@@ -298,14 +298,9 @@ svg text { font-family: var(--font-sans); }
 .lecture-head { margin-bottom: var(--s-3); }
 .lecture-kicker { font-family: var(--font-label); font-size: var(--t-1); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
 .lecture h4 { margin: var(--s-2) 0 var(--s-1); font-size: var(--t-4); }
-.lecture-src { margin: 0; font-family: var(--font-mono); font-size: var(--t-1); color: var(--faint); overflow-wrap: anywhere; }
 .lecture-body p { font-size: var(--t-3); margin-bottom: var(--s-3); }
 .lecture-body p:last-child { margin-bottom: var(--s-2); }
 .lecture-quote { margin: var(--s-3) 0 0; border-left: 2px solid var(--accent); padding-left: var(--s-3); font-style: italic; font-size: var(--t-3); color: var(--mute); }
-.lecture-quote cite { display: block; margin-top: var(--s-1); font-style: normal; font-family: var(--font-mono); font-size: var(--t-1); color: var(--faint); }
-.quote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s-3); margin: var(--s-5) 0; }
-.quote-card { border: 1px solid var(--line); border-radius: var(--r-tile); padding: var(--s-3) var(--s-4); background: var(--panel); font-size: var(--t-3); color: var(--mute); font-style: italic; }
-.quote-card span { display: block; margin-top: var(--s-2); font-style: normal; font-family: var(--font-mono); font-size: var(--t-1); color: var(--faint); }
 
 /* ---------- code ---------- */
 .code-block { margin: var(--s-5) 0; border: 1px solid var(--line); border-radius: var(--r-tile); background: var(--panel); overflow: hidden; }
