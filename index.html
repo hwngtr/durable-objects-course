@@ -1,0 +1,2156 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keyed · Durable Objects, from first principles to agent infrastructure</title>
+<meta name="theme-color" content="#111113">
+<meta name="description" content="A complete interactive course on Cloudflare Durable Objects: mental model, prerequisites, the eight-phase ladder, the request pipeline, AI agents and harnesses, niche implementations, and production pitfalls.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111113'/%3E%3Crect x='7' y='7' width='8' height='8' rx='2' fill='%23c6f04a'/%3E%3Crect x='17' y='7' width='8' height='8' rx='2' fill='%23f4f4f2'/%3E%3Crect x='7' y='17' width='8' height='8' rx='2' fill='%23f4f4f2'/%3E%3Crect x='17' y='17' width='8' height='8' rx='2' fill='%232c2c31'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/inter-core.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/openmono-core.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/paper-core.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="masthead" id="masthead">
+  <div class="masthead-inner">
+    <a class="brand" href="#top" aria-label="Keyed, back to top">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <rect x="1" y="1" width="30" height="30" rx="7" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <rect x="7" y="7" width="7" height="7" rx="1.5" fill="var(--accent)"/>
+        <rect x="18" y="7" width="7" height="7" rx="1.5" fill="currentColor"/>
+        <rect x="7" y="18" width="7" height="7" rx="1.5" fill="currentColor"/>
+        <rect x="18" y="18" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      </svg>
+      <span class="brand-word">KEYED<span class="brand-dot">.</span></span>
+    </a>
+    <div class="masthead-actions">
+      <button class="ghost-btn cmd-open" id="cmd-open" type="button" aria-haspopup="dialog" aria-controls="palette" aria-expanded="false">
+        <span class="toc-toggle-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+        Contents
+        <span class="cmd-key" aria-hidden="true">⌘K</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- palette -->
+<div class="palette" id="palette" role="dialog" aria-modal="true" aria-labelledby="palette-title" hidden>
+  <div class="palette-box">
+    <h2 class="sr-only" id="palette-title">Jump to a section</h2>
+    <div class="palette-input-row">
+      <span class="palette-prompt" aria-hidden="true">&gt;</span>
+      <input class="palette-input" id="palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-labelledby="palette-title" placeholder="Jump to a section" autocomplete="off" spellcheck="false">
+      <kbd class="palette-esc">esc</kbd>
+    </div>
+    <ul class="palette-list" id="palette-list" role="listbox" aria-label="Sections"></ul>
+    <div class="palette-foot" aria-hidden="true"><span>↑↓ move</span><span>↵ open</span><span>esc close</span></div>
+  </div>
+</div>
+<!-- /palette -->
+
+<div class="shell" id="shell">
+  <nav class="toc" id="toc" aria-label="Course contents">
+    <div class="toc-inner">
+      
+      <ol class="toc-list" id="toc-list">
+        <li class="toc-group">Orientation</li>
+        <li><a href="#orientation">The mental model</a></li>
+        <li><a href="#where-fits">Where a DO fits</a></li>
+        <li><a href="#comparison">DO vs the rest of the platform</a></li>
+        <li class="toc-group">Prerequisites</li>
+        <li><a href="#prerequisites">The knowledge pipeline</a></li>
+        <li class="toc-group">The ladder</li>
+        <li><a href="#phase-0">Phase 0 · Foundations</a></li>
+        <li><a href="#phase-1">Phase 1 · First contact</a></li>
+        <li><a href="#phase-2">Phase 2 · Storage</a></li>
+        <li><a href="#phase-3">Phase 3 · Concurrency &amp; durability</a></li>
+        <li><a href="#phase-4">Phase 4 · Alarms &amp; time</a></li>
+        <li><a href="#phase-5">Phase 5 · Real-time WebSockets</a></li>
+        <li><a href="#phase-6">Phase 6 · Architecture at scale</a></li>
+        <li><a href="#phase-7">Phase 7 · Internals &amp; self-hosting</a></li>
+        <li class="toc-group">Pipeline</li>
+        <li><a href="#pipeline">A request, end to end</a></li>
+        <li class="toc-group">Applied</li>
+        <li><a href="#phase-8">Phase 8 · AI agents &amp; harnesses</a></li>
+        <li><a href="#phase-9">Phase 9 · Capstones &amp; niche builds</a></li>
+        <li><a href="#codemode">Field notes · the Code Mode turn</a></li>
+        <li class="toc-group">Production</li>
+        <li><a href="#production">The production playbook</a></li>
+        <li class="toc-group">Reference</li>
+        <li><a href="#mastery">Mastery checklist</a></li>
+        <li><a href="#glossary">Glossary</a></li>
+        <li><a href="#resources">Resource library</a></li>
+      </ol>
+      
+    </div>
+  </nav>
+
+  <main id="main" class="prose-col" tabindex="-1">
+    <article id="top">
+
+      <!-- ============ HERO ============ -->
+      <header class="hero" id="hero">
+        <h1>Durable Objects, from first principles to agent infrastructure</h1>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#orientation">Start with the mental model</a>
+          <a class="btn" href="#phase-0">Jump to the ladder</a>
+        </div>
+        <figure class="hero-figure" aria-label="Many clients route to one named Durable Object that owns a SQLite database">
+          <svg viewBox="0 0 760 260" role="img" aria-labelledby="hero-fig-title">
+            <title id="hero-fig-title">Clients on the left send requests by name. A router in the middle sends every request for the same name to a single Durable Object on the right, which owns an in-memory state and a SQLite database.</title>
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--mute)"/>
+              </marker>
+              <marker id="arrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent)"/>
+              </marker>
+            </defs>
+            <!-- clients -->
+            <g class="fig-node">
+              <rect x="24" y="34" width="132" height="34" rx="4"/>
+              <text x="90" y="56">client · browser</text>
+            </g>
+            <g class="fig-node">
+              <rect x="24" y="90" width="132" height="34" rx="4"/>
+              <text x="90" y="112">client · mobile</text>
+            </g>
+            <g class="fig-node">
+              <rect x="24" y="146" width="132" height="34" rx="4"/>
+              <text x="90" y="168">client · service</text>
+            </g>
+            <g class="fig-node">
+              <rect x="24" y="202" width="132" height="34" rx="4"/>
+              <text x="90" y="224">another DO</text>
+            </g>
+            <!-- lines to router -->
+            <path d="M156 51 C 210 51, 210 110, 262 118" class="fig-line"/>
+            <path d="M156 107 C 210 107, 210 114, 262 120" class="fig-line"/>
+            <path d="M156 163 C 210 163, 210 128, 262 122" class="fig-line"/>
+            <path d="M156 219 C 210 219, 210 136, 262 124" class="fig-line"/>
+            <!-- router -->
+            <g class="fig-node fig-node-ghost">
+              <rect x="262" y="86" width="150" height="66" rx="5"/>
+              <text x="337" y="112" class="fig-strong">name → stub</text>
+              <text x="337" y="132" class="fig-small">routing layer</text>
+            <text x="337" y="170" class="fig-tiny" text-anchor="middle">same target for one name</text>
+            </g>
+            <!-- object -->
+            <g class="fig-node fig-node-accent">
+              <rect x="510" y="58" width="224" height="140" rx="8"/>
+              <text x="622" y="84" class="fig-strong">Durable Object</text>
+              <text x="622" y="104" class="fig-small">room:42 · globally unique</text>
+              <rect x="530" y="120" width="88" height="26" rx="3" class="fig-inner"/>
+              <text x="574" y="137" class="fig-tiny">memory</text>
+              <rect x="628" y="120" width="86" height="26" rx="3" class="fig-inner"/>
+              <text x="671" y="137" class="fig-tiny">SQLite</text>
+              <rect x="530" y="154" width="184" height="26" rx="3" class="fig-inner"/>
+              <text x="622" y="171" class="fig-tiny">alarms · websockets</text>
+            </g>
+            <path d="M412 118 L 502 118" class="fig-line fig-line-accent" marker-end="url(#arrow-accent)"/>
+            <!-- one thread note -->
+            <g class="fig-node fig-node-ghost">
+              <rect x="510" y="212" width="224" height="30" rx="4"/>
+              <text x="622" y="232" class="fig-tiny">one thread · events take turns</text>
+            </g>
+          </svg>
+        </figure>
+      </header>
+
+      <!-- ============ ORIENTATION ============ -->
+      <section id="orientation" class="section">
+        <header class="section-head">
+          <h2>The mental model</h2>
+        </header>
+
+        <p>A Durable Object is a special kind of Cloudflare Worker. Like any Worker it runs JavaScript or WebAssembly, starts in milliseconds, and scales without you provisioning anything. Unlike a normal Worker, each object has a globally unique name, a private durable database, and a single thread of execution. Cloudflare calls the result <em>stateful serverless</em>.</p>
+
+        <div class="entry-list">
+          <p class="entry"><strong>Identity.</strong> Every object is addressed by an ID derived from a name. Requests from anywhere on Earth for the same name reach the same instance.</p>
+          <p class="entry"><strong>One thread.</strong> No two events run JavaScript at the same time in one object. In-memory state is safe between awaits.</p>
+          <p class="entry"><strong>Colocated storage.</strong> Each object owns a SQLite database on the same machine and thread as the code. Reads are microseconds, not milliseconds.</p>
+        </div>
+
+        <h3>Each property implies a feature</h3>
+        <p>Identity gives you global routing and a natural meeting point for multiple clients. One thread gives you in-memory state, no distributed locks, and an execution model you can reason about. Colocated storage gives you transactional reads without a network hop. Features like WebSockets, alarms, and hibernation are combinations of the three.</p>
+
+        <div class="callout note">
+          <span class="callout-title">The one-sentence version</span>
+          <p>A Durable Object is a small named server with its own database. It runs single-threaded in exactly one place, sleeps when idle, and wakes on the next message.</p>
+        </div>
+
+        <h3>The actor model, with a global address book</h3>
+        <p>The actor model describes computation as isolated stateful entities that communicate only by messages. Each object is an actor. Its methods are messages. Its fields and SQLite database are private state. Erlang, Elixir, Akka, and Microsoft Orleans implement the same idea in other ecosystems.</p>
+        <p>Durable Objects add two things that classic actor runtimes leave to you. The platform provides a global naming and routing layer, so any actor is reachable from anywhere. It also provides durable, transactional storage next to each actor, so state survives eviction without an external database.</p>
+
+        <div class="callout warn">
+          <span class="callout-title">What it is not</span>
+          <p><strong>Not a database you query from outside.</strong> Storage is reachable only from code running inside the object.<br>
+          <strong>Not a virtual machine.</strong> Memory, CPU time, and outbound connections have hard limits.<br>
+          <strong>Not a global singleton.</strong> You are meant to create millions of objects, one per entity.<br>
+          <strong>Not magic.</strong> Await still interleaves, retries still duplicate, and writes still cost money.</p>
+        </div>
+      </section>
+
+      <section id="where-fits" class="section">
+        <header class="section-head">
+          <h2>Where a Durable Object fits</h2>
+        </header>
+
+        <p>Ask three questions about a workload. Do multiple clients need to agree on the same state at the same moment? Does that state belong to one identifiable entity, such as a room, user, document, or tenant? Does the answer need to survive restarts, redeploys, and eviction? Three yeses point at a Durable Object.</p>
+
+        <div class="entry-list">
+          <p class="entry"><strong>Coordination.</strong> Chat rooms, multiplayer sessions, collaborative documents, presence, turn-taking games.</p>
+          <p class="entry"><strong>Per-entity state.</strong> A database per user, per tenant, per agent, or per resource, with its own schema and lifecycle.</p>
+          <p class="entry"><strong>Serialization points.</strong> Rate limits, inventory, seat booking, counters, leader election, webhook sequencing.</p>
+          <p class="entry"><strong>Real-time + background work.</strong> Long-lived WebSockets, scheduled tasks, durable queues, agents that wake on alarms.</p>
+          <p class="entry"><strong>Avoid · pure stateless handling.</strong> Transform a request, call an API, return HTML. A plain Worker is simpler and scales wider.</p>
+          <p class="entry"><strong>Avoid · bulk compute or blobs.</strong> Video transcoding, ZIP assembly, large files. DOs solve state, not unlimited compute. Use R2 and Containers.</p>
+        </div>
+
+        <h3>Model objects around the atom of coordination</h3>
+        <p>The most important design decision is what each Durable Object represents. One object per chat room scales better than one object per chat app. One object per document beats one object per editor. The object is your consistency boundary, your scaling unit, and your failure boundary at once.</p>
+        <div class="code-block" data-lang="js">
+          <div class="code-head"><span class="code-lang">javascript</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>import { DurableObject } from "cloudflare:workers";
+
+// Each chat room is its own Durable Object instance.
+export class ChatRoom extends DurableObject {
+  async sendMessage(userId, message) {
+    // All messages to this room are processed by this single instance.
+    // No race conditions, no distributed locks.
+    this.ctx.storage.sql.exec(
+      "INSERT INTO messages (user_id, content, created_at) VALUES (?, ?, ?)",
+      userId,
+      message,
+      Date.now(),
+    );
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const room = new URL(request.url).searchParams.get("room") ?? "lobby";
+    // Each room ID maps to exactly one Durable Object instance on Earth.
+    const stub = env.CHAT_ROOM.getByName(`room:${room}`);
+    await stub.sendMessage("user-123", "Hello, room!");
+    return new Response("Message sent");
+  },
+};</code></pre>
+        </div>
+
+        <div class="callout tip">
+          <span class="callout-title">Design smell</span>
+          <p>If you find yourself with a single object named <code>global</code>, stop. That is a bottleneck with a database attached. Split by entity, keep a bounded control-plane object for the index, and route data traffic straight to the entity object.</p>
+        </div>
+      </section>
+
+      <section id="comparison" class="section">
+        <header class="section-head">
+          <h2>DO vs the rest of the platform</h2>
+        </header>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Primitive</th><th>Shape</th><th>Consistency</th><th>Reach for it when</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Worker</strong></td>
+                <td>Stateless function in an isolate</td>
+                <td>None shared between requests</td>
+                <td>Transform, proxy, render, authenticate, route. The front door.</td>
+              </tr>
+              <tr>
+                <td><strong>Durable Object</strong></td>
+                <td>Named single-threaded actor with SQLite</td>
+                <td>Strong, single instance</td>
+                <td>Coordination, per-entity state, WebSockets, alarms, agents.</td>
+              </tr>
+              <tr>
+                <td><strong>KV</strong></td>
+                <td>Global key-value cache</td>
+                <td>Eventual, writes can take up to 60 s</td>
+                <td>Read-heavy config, feature flags, public caches.</td>
+              </tr>
+              <tr>
+                <td><strong>R2</strong></td>
+                <td>S3-compatible object storage</td>
+                <td>Strong per object operation</td>
+                <td>Files, media, backups, large blobs, zero-egress serving.</td>
+              </tr>
+              <tr>
+                <td><strong>D1</strong></td>
+                <td>Managed SQL database (SQLite)</td>
+                <td>Strong on the primary, replicated reads</td>
+                <td>Relational data shared across entities, ad-hoc SQL, dashboards.</td>
+              </tr>
+              <tr>
+                <td><strong>Queues</strong></td>
+                <td>Asynchronous message delivery</td>
+                <td>At-least-once</td>
+                <td>Buffering, fan-out, retrying work outside a request.</td>
+              </tr>
+              <tr>
+                <td><strong>Workflows</strong></td>
+                <td>Durable multi-step execution</td>
+                <td>Exactly-once steps with retries</td>
+                <td>Long-running orchestration with waits and human approval.</td>
+              </tr>
+              <tr>
+                <td><strong>Containers</strong></td>
+                <td>Linux VM attached to a DO</td>
+                <td>Whatever your process provides</td>
+                <td>Arbitrary binaries, git, compilers, heavy memory workloads.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout note">
+          <span class="callout-title">The strongest signal</span>
+          <p>Cloudflare builds Queues, D1, Workflows, AI Gateway, Stream Live, and the Agents platform on top of Durable Objects. When the platform itself needs a stateful coordinator per entity, this is the primitive it reaches for.</p>
+        </div>
+
+        <h3>The composition rule of thumb</h3>
+        <p>Put a Worker in front for stateless concerns: auth, routing, caching, and input validation. Put a Durable Object behind it for the entity that needs memory and serialization. Put R2 beside it for blobs, D1 above it for cross-entity queries, and Queues between objects for eventual propagation. Each primitive does one job, and the object stays small.</p>
+      </section>
+
+      <!-- ============ PREREQUISITES ============ -->
+      <section id="prerequisites" class="section">
+        <header class="section-head">
+          <h2>The knowledge pipeline</h2>
+        </header>
+
+        <p>You do not need all of this before writing your first object. You need it before you can debug one at 2 a.m. Each prerequisite below states what it is, why a DO makes it matter, and how you know you have it.</p>
+
+        <figure class="figure">
+          
+          <div class="fig-scroll">
+            <svg viewBox="0 0 560 250" role="img" aria-label="Dependency graph connecting OS concepts, networking, backend patterns, and distributed systems to Durable Objects">
+              <defs>
+                <marker id="pg-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--line-2)"/>
+                </marker>
+              </defs>
+              <g class="fig-node"><rect x="14" y="16" width="150" height="40" rx="4"/><text x="89" y="41">OS · event loop</text></g>
+              <g class="fig-node"><rect x="14" y="76" width="150" height="40" rx="4"/><text x="89" y="101">OS · concurrency</text></g>
+              <g class="fig-node"><rect x="14" y="136" width="150" height="40" rx="4"/><text x="89" y="161">OS · durable I/O</text></g>
+              <g class="fig-node"><rect x="14" y="196" width="150" height="40" rx="4"/><text x="89" y="221">OS · sockets</text></g>
+
+              <g class="fig-node"><rect x="206" y="16" width="150" height="40" rx="4"/><text x="281" y="41">TCP · TLS · HTTP</text></g>
+              <g class="fig-node"><rect x="206" y="76" width="150" height="40" rx="4"/><text x="281" y="101">stateful vs stateless</text></g>
+              <g class="fig-node"><rect x="206" y="136" width="150" height="40" rx="4"/><text x="281" y="161">RPC · idempotency</text></g>
+              <g class="fig-node"><rect x="206" y="196" width="150" height="40" rx="4"/><text x="281" y="221">actor model</text></g>
+
+              <g class="fig-node fig-node-accent"><rect x="398" y="76" width="150" height="100" rx="6"/><text x="473" y="115" class="fig-strong">Durable</text><text x="473" y="135" class="fig-strong">Objects</text><text x="473" y="155" class="fig-tiny">named stateful actors</text></g>
+
+              <path d="M164 36 L 200 36" class="fig-line" marker-end="url(#pg-arrow)"/>
+              <path d="M164 96 L 200 96" class="fig-line" marker-end="url(#pg-arrow)"/>
+              <path d="M164 156 L 200 156" class="fig-line" marker-end="url(#pg-arrow)"/>
+              <path d="M164 216 L 200 216" class="fig-line" marker-end="url(#pg-arrow)"/>
+              <path d="M281 56 L 281 70" class="fig-line" marker-end="url(#pg-arrow)"/>
+              <path d="M281 116 L 281 130" class="fig-line" marker-end="url(#pg-arrow)"/>
+              <path d="M281 176 L 281 190" class="fig-line" marker-end="url(#pg-arrow)"/>
+              <path d="M356 36 C 380 36, 380 90, 392 100" class="fig-line" marker-end="url(#pg-arrow)"/>
+              <path d="M356 96 L 392 110" class="fig-line" marker-end="url(#pg-arrow)"/>
+              <path d="M356 156 L 392 136" class="fig-line" marker-end="url(#pg-arrow)"/>
+              <path d="M356 216 C 380 216, 380 160, 392 150" class="fig-line" marker-end="url(#pg-arrow)"/>
+              <text x="281" y="243" class="fig-tiny" text-anchor="middle">each layer feeds the next</text>
+            </svg>
+          </div>
+        </figure>
+
+        <h3>1 · Processes, threads, and the event loop</h3>
+        <p><strong>What it is.</strong> A process owns an address space. Threads share it. A JavaScript runtime usually runs one thread per isolate. It multiplexes work through an event loop, and waits on many sockets at once with a kernel primitive such as <code>epoll</code>.</p>
+        <p><strong>Why it matters here.</strong> A Durable Object is a single-threaded event loop with a database attached. Every <code>await</code> is a chance for another event to run. Understanding the loop explains why in-memory state is safe between awaits, and why a long synchronous computation blocks everything behind it.</p>
+        <p><strong>You know it when</strong> you can explain why a Node-style server handles thousands of connections on one thread, and what blocks it.</p>
+
+        <h3>2 · Concurrency and race conditions</h3>
+        <p><strong>What it is.</strong> A race is two operations that interleave in a way neither author intended. Locks and condition variables serialize access in threaded systems. In async systems the same hazard appears at awaits.</p>
+        <p><strong>Why it matters here.</strong> Input gates and output gates are the platform's answer to races. You cannot understand them without first seeing the read-modify-write race they prevent.</p>
+        <p><strong>You know it when</strong> you can spot a lost update in a 6-line async function.</p>
+
+        <h3>3 · Durable I/O: page cache, fsync, and write-ahead logging</h3>
+        <p><strong>What it is.</strong> <code>write()</code> usually lands in a page cache. <code>fsync()</code> forces it to disk. A journal or WAL records intent before mutating structures, so a crash can be replayed or rolled back.</p>
+        <p><strong>Why it matters here.</strong> A DO write is not an assignment. It is a commit that must be durable and replicated before anyone sees a success. That is exactly why output gates exist, and why SQLite inside the object is such a good fit.</p>
+        <p><strong>You know it when</strong> you can explain why acknowledging a write early is a data-loss bug, not a speed optimization.</p>
+
+        <h3>4 · Sockets, queues, and connection state</h3>
+        <p><strong>What it is.</strong> A socket is a kernel object with send and receive queues. A TCP connection is a state machine. A WebSocket is an HTTP upgrade that turns one request into a long-lived bidirectional connection.</p>
+        <p><strong>Why it matters here.</strong> Hibernation is only impressive because connection state normally costs memory. The object can leave memory while the sockets stay open, because the runtime, not your JavaScript, owns the connection.</p>
+        <p><strong>You know it when</strong> you can explain the difference between an open socket and a running object.</p>
+
+        <h3>5 · TCP, TLS, HTTP, and the WebSocket upgrade</h3>
+        <p><strong>What it is.</strong> Reliable ordered bytes (TCP), encrypted transport (TLS), a request-response protocol (HTTP), and the <code>Upgrade: websocket</code> handshake that reuses the same connection.</p>
+        <p><strong>Why it matters here.</strong> DO stubs speak HTTP and RPC over this stack. WebSocket-heavy designs live or die on connection establishment cost, proxies that understand upgrades, and idle connection behavior.</p>
+        <p><strong>You know it when</strong> you know why squeezing latency out of connection setup makes long-lived connections attractive.</p>
+
+        <h3>6 · Stateful vs stateless backends, and communication patterns</h3>
+        <p><strong>What it is.</strong> A stateful backend keeps per-client state in memory. A stateless one externalizes it. Request-response, push, polling, long polling, server-sent events, and pub/sub are the standard ways to move data between them.</p>
+        <p><strong>Why it matters here.</strong> A DO is the stateful backend made into a primitive. Chat is pub/sub plus storage. Live dashboards are push. Webhooks are request-response with retries. Recognizing the pattern tells you which API you need.</p>
+        <p><strong>You know it when</strong> you can name the pattern behind a feature before choosing tools.</p>
+
+        <h3>7 · RPC and idempotency</h3>
+        <p><strong>What it is.</strong> RPC makes a remote call look local. Idempotency makes repeating a call harmless.</p>
+        <p><strong>Why it matters here.</strong> DO methods are RPC by default. Retries are at-least-once. Any handler that touches the outside world must tolerate running twice, or it will eventually double-charge someone.</p>
+        <p><strong>You know it when</strong> you reach for an idempotency key before you reach for a retry loop.</p>
+
+        <h3>8 · The actor model</h3>
+        <p><strong>What it is.</strong> Isolated entities with private state that communicate only by messages. No shared memory, no locks. Hoare's 1978 CSP paper is the intellectual ancestor of the message-passing view.</p>
+        <p><strong>Why it matters here.</strong> Durable Objects are actors with a global address book and a database. Once you see the shape, Erlang and Orleans experience transfers directly.</p>
+        <p><strong>You know it when</strong> you stop asking "how do I lock this?" and start asking "which actor owns this state?"</p>
+
+        <h3>How these courses teach</h3>
+        <p>I read the subtitle tracks of these courses directly. These are Hussein Nasser's courses, and the teaching has a recognizable style worth naming, because you can copy it into your own study.</p>
+        <p><strong>He starts from a problem, not an API.</strong> Threads are introduced only after he has established the cost of making a whole new process. The question comes first: <em>why do we need this new concept?</em> The definition arrives as a consequence.</p>
+        <p><strong>He argues with himself.</strong> Mid-lecture he says the process has dedicated memory, then immediately points out that fork shares pages. <em>"I'm going to contradict myself in that very statement."</em> The contradiction is the lesson: virtual memory looks private and shares underneath.</p>
+        <p><strong>He grounds abstractions in real incidents.</strong> Postgres caps connections because each one is a process. Redis forks to snapshot, and copy-on-write keeps the child reading the old pages. Python's reference counting turned reads into writes and triggered copy storms. Google paid a million dollars in io_uring bounties and disabled it for a while. These stories make the theory stick.</p>
+        <p><strong>He draws the machine.</strong> Kernel queues, page tables, receive buffers, the epoll interest list. He walks the exact path of a byte from your code to the disk or the wire.</p>
+        <p><strong>He admits what is unresolved.</strong> Definitions are contentious and he says so. Some problems have no clean answer yet.</p>
+
+        <div class="quote-grid">
+          <div class="quote-card">"Why do we need this new concept?"<span>style: problem before definition</span></div>
+          <div class="quote-card">"Nothing is free, my friend."<span>style: cost is always part of the design</span></div>
+          <div class="quote-card">"Not understanding is part of the joy."<span>style: patience over false mastery</span></div>
+          <div class="quote-card">"Definitions go nowhere, so take those with a grain of salt."<span>style: behavior over labels</span></div>
+        </div>
+
+        <div class="callout tip">
+          <span class="callout-title">A study protocol copied from his style</span>
+          <p>For each topic, write the pain point first. Draw the memory or queue picture second. Find one real incident that shows the failure third. Then write the code, and finally explain what still confuses you. If you skip the last step, you stop learning at the point where it gets interesting.</p>
+        </div>
+
+        <div class="callout note">
+          <span class="callout-title">What could be extracted</span>
+          <p>The three Udemy courses ship 169 subtitle tracks, so every one of their lectures is available as text. The Neetcode courses contain only video files, with no subtitles or slides. They appear as prerequisite references, but I cannot quote them.</p>
+        </div>
+      </section>
+
+      
+
+      <!-- ============ LADDER ============ -->
+      <section id="phase-0" class="phase" data-phase="0">
+        <header class="phase-head">
+          <div class="phase-marker"><span class="phase-num">00</span><span class="phase-dur">3-5 days</span></div>
+          <h2>Foundations</h2>
+        </header>
+
+        <aside class="lecture" aria-label="Lecture notes from the operating systems course">
+          <header class="lecture-head">
+            <span class="lecture-kicker">From the lecture hall</span>
+            <h4>A thread is a lighter-weight process, and that is the problem</h4>
+            <p class="lecture-src">Fundamentals of Operating Systems · 06. Process Management/2. Process vs Thread.vtt</p>
+          </header>
+          <div class="lecture-body">
+            <p><strong>The idea.</strong> A process is an instance of a program with its own virtual address space, stack, heap, text and data, plus a process control block in the kernel holding registers, the page table, file descriptors and scheduling metadata. A thread is a lighter-weight process. It shares the code, data, heap, page table and open file descriptors of its parent, but gets its own program counter, registers and stack.</p>
+            <p><strong>Why threads exist.</strong> A new process means a new virtual memory mapping, a new stack, a new heap and a new control block. Threads reuse all of it. The lecturer's framing is almost minimalist: give me a new program counter and a new stack, and I am happy.</p>
+            <p><strong>The catch.</strong> Because threads share the heap, one thread can read or corrupt another thread's data. The isolation that processes give you is gone. He calls threads "not secure", then explains why the cheap implementation still won.</p>
+            <p><strong>How it is taught.</strong> A cost argument first, then kernel structures (process and thread tables), then a copy-on-write demo, then real systems. Postgres forks a backend process per connection, so it caps connections and we pool them. Redis forks to snapshot while copy-on-write feeds the child old pages. A Python reference-count bug made every read of <code>None</code> a write, so every fork copied. He ends by admitting he does not understand everything either.</p>
+            <p><strong>For Durable Objects.</strong> An object is closer to a process than a thread: private memory, private storage, no shared heap with other objects. The shared-isolate caveat is his thread warning at a different layer. Several objects can share an isolate, so long synchronous work in one delays its neighbors. The platform answers the shared-state hazard structurally: one owner per piece of state, messages instead of shared variables.</p>
+          </div>
+          <blockquote class="lecture-quote">"A thread is really nothing but a lighter weight process."<cite>06. Process Management/2. Process vs Thread</cite></blockquote>
+        </aside>
+
+        <h3>The event loop is the whole machine</h3>
+        <p>A Workers isolate runs JavaScript on one thread. The loop pulls an event, runs its handler until the handler awaits or returns, then pulls the next event. Kernel I/O completions, incoming requests, alarms, and WebSocket messages all arrive as events. Nothing in your code runs in parallel with anything else in the same object.</p>
+
+        <figure class="figure">
+          
+          <div class="fig-scroll">
+            <svg viewBox="0 0 560 210" role="img" aria-label="Event loop diagram: an event queue feeds a call stack, which awaits I/O, while the loop picks the next event">
+              <defs>
+                <marker id="loop-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--line-2)"/>
+                </marker>
+              </defs>
+              <g class="fig-node"><rect x="14" y="60" width="130" height="90" rx="5"/><text x="79" y="78" class="fig-strong">Event queue</text><text x="79" y="100" class="fig-small">request</text><text x="79" y="120" class="fig-small">alarm</text><text x="79" y="140" class="fig-small">ws message</text></g>
+              <g class="fig-node fig-node-accent"><rect x="196" y="60" width="130" height="90" rx="5"/><text x="261" y="78" class="fig-strong">Event loop</text><text x="261" y="100" class="fig-small">1 event at a time</text><text x="261" y="120" class="fig-small">run until await</text><text x="261" y="140" class="fig-small">then next</text></g>
+              <g class="fig-node"><rect x="378" y="24" width="168" height="70" rx="5"/><text x="462" y="52" class="fig-strong">Call stack</text><text x="462" y="72" class="fig-small">your handler runs here</text></g>
+              <g class="fig-node"><rect x="378" y="116" width="168" height="70" rx="5"/><text x="462" y="144" class="fig-strong">I/O completion</text><text x="462" y="164" class="fig-small">SQLite · fetch · socket</text></g>
+              <path d="M144 105 L 190 105" class="fig-line" marker-end="url(#loop-arrow)"/>
+              <path d="M326 88 L 372 66" class="fig-line" marker-end="url(#loop-arrow)"/>
+              <path d="M326 124 L 372 146" class="fig-line" marker-end="url(#loop-arrow)"/>
+              <path d="M462 94 L 462 110" class="fig-line" marker-end="url(#loop-arrow)"/>
+              <text x="261" y="190" class="fig-tiny" text-anchor="middle">await yields the loop, it does not block it</text>
+            </svg>
+          </div>
+        </figure>
+
+        <h3>An isolate is not an object</h3>
+        <p>A V8 isolate is a heap and an execution context. A Durable Object is a JavaScript class instance running inside one. Several object instances of the same class can share an isolate, and only one thread executes JavaScript in that isolate at a time. This is why a long synchronous loop in one object can raise latency for its neighbors.</p>
+
+        <h3>Await interleaves, even without threads</h3>
+        <p>Consider a read-modify-write helper. Two requests can each read the counter before either writes it back. The result is a lost update and two identical numbers. The platform's input and output gates make this specific pattern safe by default, but the underlying hazard is yours to understand.</p>
+        <div class="code-block" data-lang="js">
+          <div class="code-head"><span class="code-lang">javascript</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>// Two requests can interleave at each await, even on one thread.
+async function getUniqueNumber() {
+  const value = await this.storage.get("counter"); // both may read 10
+  await this.storage.put("counter", value + 1);    // both write 11
+  return value;                                   // both return 10
+}</code></pre>
+        </div>
+
+        <h3>Durable means committed, not assigned</h3>
+        <p>A durable write must survive a machine failure and a data center failure. That means persistence locally plus replication to other locations before acknowledgment. Writes cost milliseconds while in-memory operations cost nanoseconds. That gap is why the platform built caching and output gates, instead of asking every developer to hand-optimize.</p>
+
+        <h3>Latency intuition</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Operation</th><th>Order of magnitude</th><th>Consequence</th></tr></thead>
+            <tbody>
+              <tr><td>L1 cache hit</td><td>~1 ns</td><td>Free.</td></tr>
+              <tr><td>Main memory access</td><td>~100 ns</td><td>In-memory object state is effectively free.</td></tr>
+              <tr><td>SQLite read inside a DO</td><td>~1 µs</td><td>Embedded, same thread, no network. Treat it as local.</td></tr>
+              <tr><td>Random SSD read</td><td>~100 µs</td><td>Local disk cost.</td></tr>
+              <tr><td>Same-region network round trip</td><td>~0.5-2 ms</td><td>One hop to another service.</td></tr>
+              <tr><td>Cross-continent round trip</td><td>~100-200 ms</td><td>The speed of light is the budget. Avoid synchronous chains.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+<figure class="figure">
+  <div class="fig-scroll">
+    <svg class="fig-lat" viewBox="0 0 600 288" role="img" aria-label="Latency ladder on a logarithmic scale from a 1 nanosecond L1 cache hit to a 100 to 200 millisecond cross-continent round trip">
+      <text x="210" y="36" class="fig-small">logarithmic scale · 10× per tick</text>
+      <line x1="210" y1="252" x2="540" y2="252" stroke="var(--line-2)" stroke-width="1.5"/>
+      <line x1="210" y1="252" x2="210" y2="259" stroke="var(--line-2)"/>
+      <line x1="320" y1="252" x2="320" y2="259" stroke="var(--line-2)"/>
+      <line x1="430" y1="252" x2="430" y2="259" stroke="var(--line-2)"/>
+      <line x1="540" y1="252" x2="540" y2="259" stroke="var(--line-2)"/>
+      <text x="210" y="272" text-anchor="middle" class="fig-tiny">1 ns</text>
+      <text x="320" y="272" text-anchor="middle" class="fig-tiny">1 µs</text>
+      <text x="430" y="272" text-anchor="middle" class="fig-tiny">1 ms</text>
+      <text x="540" y="272" text-anchor="middle" class="fig-tiny">1 s</text>
+      <text x="198" y="80.5" text-anchor="end" class="fig-small">L1 cache hit</text>
+      <rect x="210" y="70" width="4" height="12" rx="2" fill="var(--line-2)"/>
+      <text x="220" y="80.5" class="fig-tiny">~1 ns</text>
+      <text x="198" y="110.5" text-anchor="end" class="fig-small">Main memory</text>
+      <rect x="210" y="100" width="73" height="12" rx="2" fill="var(--line-2)"/>
+      <text x="289" y="110.5" class="fig-tiny">~100 ns</text>
+      <text x="198" y="140.5" text-anchor="end" class="fig-small">SQLite read in a DO</text>
+      <rect x="210" y="130" width="110" height="12" rx="2" fill="var(--accent)"/>
+      <text x="326" y="140.5" class="fig-tiny">~1 µs</text>
+      <text x="198" y="170.5" text-anchor="end" class="fig-small">Random SSD read</text>
+      <rect x="210" y="160" width="183" height="12" rx="2" fill="var(--line-2)"/>
+      <text x="399" y="170.5" class="fig-tiny">~100 µs</text>
+      <text x="198" y="200.5" text-anchor="end" class="fig-small">Same-region round trip</text>
+      <rect x="210" y="190" width="231" height="12" rx="2" fill="var(--line-2)"/>
+      <text x="447" y="200.5" class="fig-tiny">~0.5-2 ms</text>
+      <text x="198" y="230.5" text-anchor="end" class="fig-small">Cross-continent round trip</text>
+      <rect x="210" y="220" width="304" height="12" rx="2" fill="var(--accent)"/>
+      <text x="520" y="230.5" class="fig-tiny">~100-200 ms</text>
+    </svg>
+  </div>
+  <figcaption>The six latencies from the Phase 0 table on one logarithmic axis, from a 1 ns cache hit to a 100-200 ms cross-continent round trip.</figcaption>
+</figure>
+
+
+
+        <p class="deliverable-line"><strong>One page, in your own words.</strong> Explain: what an object is, what an isolate is, why a race can happen on one thread, what "durable" costs, and one workload where a DO is the wrong tool. If you can write this without notes, you own the vocabulary.</p>
+      </section>
+
+      <section id="phase-1" class="phase" data-phase="1">
+        <header class="phase-head">
+          <div class="phase-marker"><span class="phase-num">01</span><span class="phase-dur">2-3 days</span></div>
+          <h2>First contact</h2>
+        </header>
+
+        <aside class="lecture" aria-label="Lecture notes from the operating systems course">
+          <header class="lecture-head">
+            <span class="lecture-kicker">From the lecture hall</span>
+            <h4>The listener, the acceptor, and why file descriptors matter</h4>
+            <p class="lecture-src">Fundamentals of Operating Systems · 06. Process Management/2. Process vs Thread.vtt</p>
+          </header>
+          <div class="lecture-body">
+            <p><strong>The idea.</strong> <code>listen()</code> turns a socket into a listening file descriptor. <code>accept()</code> is a syscall that switches to kernel mode and pulls one pending connection from the accept queue, returning a new file descriptor for that client. In Linux everything is a file, so a connection, a listening socket, and a file on disk are all descriptors in the process table.</p>
+            <p><strong>Why threads show up here.</strong> A thread inherits its parent's open descriptors. That is why several threads can call <code>accept()</code> on the same listening socket, each getting its own connection. It is the seed of every server architecture: listener, acceptor, reader, worker.</p>
+            <p><strong>How it is taught.</strong> He follows the syscall into the kernel, then asks the practical question: <em>"How fast can you accept connections?"</em> If you accept too slowly, the queue fills and clients suffer. That single sentence explains backlog tuning, overload errors and connection limits.</p>
+            <p><strong>For Durable Objects.</strong> The platform is your listener and acceptor. A stub call is a connection to one object, and the object's own queue absorbs bursts until it reports overload. You never touch the kernel queue, but you feel it: the soft limit near 1,000 requests per second, and <code>overloaded</code> errors when you exceed it.</p>
+          </div>
+          <blockquote class="lecture-quote">"How fast can you accept connections."<cite>06. Process Management/2. Process vs Thread</cite></blockquote>
+        </aside>
+
+        <h3>The anatomy of the class</h3>
+        <p>A Durable Object is an exported class with a constructor and handler methods. The constructor receives <code>ctx</code>, the state for this instance, and <code>env</code>, your Worker bindings. <code>fetch</code> handles HTTP. Any other public method is an RPC method you can call on a stub.</p>
+        <div class="code-block" data-lang="js">
+          <div class="code-head"><span class="code-lang">javascript</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>import { DurableObject } from "cloudflare:workers";
+
+export class Room extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+  }
+
+  // HTTP entry point, used when the stub is called with fetch().
+  async fetch(request) {
+    return new Response("hello from " + this.ctx.id.toString());
+  }
+
+  // RPC method: callable as stub.sayHello("ada").
+  async sayHello(name) {
+    return `hello ${name}`;
+  }
+}</code></pre>
+        </div>
+
+        <h3>Namespace, ID, stub</h3>
+        <p>The binding is a <code>DurableObjectNamespace</code>. It mints IDs and hands out stubs. A stub is a client handle. <mark>Creating one does not wake the object.</mark> The first method call does.</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Call</th><th>Returns</th><th>Use when</th></tr></thead>
+            <tbody>
+              <tr><td><code>env.ROOM.idFromName("lobby")</code></td><td>A deterministic ID</td><td>You have a natural key, such as a room name or user ID.</td></tr>
+              <tr><td><code>env.ROOM.newUniqueId()</code></td><td>A random ID</td><td>You need a fresh entity and will store its ID yourself.</td></tr>
+              <tr><td><code>env.ROOM.idFromString(hex)</code></td><td>The original ID</td><td>You persisted an ID as a 64-digit hex string.</td></tr>
+              <tr><td><code>env.ROOM.getByName("lobby")</code></td><td>A stub</td><td>Shorthand for <code>get(idFromName(...))</code>. The common case.</td></tr>
+              <tr><td><code>env.ROOM.get(id, { locationHint })</code></td><td>A stub</td><td>You want to influence placement or pass retry options.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The ID carries what it was made from. <code>ctx.id.name</code> is set for <code>idFromName()</code> and <code>getByName()</code>, and <code>undefined</code> for <code>newUniqueId()</code>, for <code>idFromString()</code> even when the ID was originally named, and for names longer than 1,024 bytes. <code>ctx.id.jurisdiction</code> survives <code>toString()</code> and <code>idFromString()</code> because it is encoded in the ID string.</p>
+
+        <h3>Configuration and migrations</h3>
+        <p>Bind the class in <code>wrangler.jsonc</code>. New classes should use SQLite storage. The legacy <code>migrations</code> array is still supported, and a newer declarative <code>exports</code> field describes class lifecycle. Use one style for Durable Object entries, not both. An exports entry defaults to state <code>created</code>; <code>deleted</code>, <code>renamed</code>, <code>transferred</code> and <code>expecting-transfer</code> handle the rest. Deletion is permanent, and a class's storage backend cannot change.</p>
+        <div class="code-block" data-lang="jsonc">
+          <div class="code-head"><span class="code-lang">wrangler.jsonc</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>{
+  "name": "counter",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": {
+    "bindings": [{ "name": "COUNTER", "class_name": "Counter" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Counter"] }
+  ]
+}</code></pre>
+        </div>
+        <p>The declarative alternative for the same class looks like this.</p>
+        <div class="code-block" data-lang="jsonc">
+          <div class="code-head"><span class="code-lang">wrangler.jsonc · exports style</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>{
+  "exports": {
+    "Counter": { "type": "durable-object", "storage": "sqlite" }
+  }
+}</code></pre>
+        </div>
+
+        <h3>Build the counter</h3>
+        <p>This is the smallest object that still teaches the real things: RPC, SQLite, addressing, and a Worker in front.</p>
+        <div class="code-block" data-lang="js">
+          <div class="code-head"><span class="code-lang">src/index.js</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>import { DurableObject } from "cloudflare:workers";
+
+export class Counter extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    // Runs before any request: safe to create the schema here.
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS counter (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      value INTEGER NOT NULL
+    )`);
+    this.sql.exec(`INSERT OR IGNORE INTO counter (id, value) VALUES (1, 0)`);
+  }
+
+  async increment() {
+    const row = this.sql
+      .exec("UPDATE counter SET value = value + 1 WHERE id = 1 RETURNING value")
+      .one();
+    return row.value;
+  }
+
+  async read() {
+    return this.sql.exec("SELECT value FROM counter WHERE id = 1").one().value;
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const counter = env.COUNTER.getByName("global");
+    const url = new URL(request.url);
+    if (url.pathname === "/increment") {
+      return Response.json({ value: await counter.increment() });
+    }
+    return Response.json({ value: await counter.read() });
+  },
+};</code></pre>
+        </div>
+
+        <div class="code-block" data-lang="bash">
+          <div class="code-head"><span class="code-lang">terminal</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>npx wrangler dev        # local runtime, real workerd
+npx wrangler deploy     # applies the migration once
+npx wrangler tail       # live logs from production objects
+curl https://counter.&lt;your-subdomain&gt;.workers.dev/increment</code></pre>
+        </div>
+
+        <div class="callout warn">
+          <span class="callout-title">Pitfalls at this stage</span>
+          <p><strong>The class must be exported</strong> from the entry module, or the binding cannot find it.<br>
+          <strong>Binding name is not class name.</strong> <code>COUNTER</code> in <code>env</code> maps to the class <code>Counter</code>.<br>
+          <strong>Migration tags are permanent.</strong> Never reuse or reorder a tag. Each deploy applies only new tags.<br>
+          <strong>Creating a stub does nothing.</strong> If you see no constructor log, you never called a method.</p>
+        </div>
+
+        <p class="deliverable-line"><strong>A deployed counter, plus a note.</strong> Deploy it. Increment it from two devices. Then write down the path from URL to object instance: request, Worker route, <code>getByName</code>, stub, RPC method, SQLite, response.</p>
+      </section>
+
+      <section id="phase-2" class="phase" data-phase="2">
+        <header class="phase-head">
+          <div class="phase-marker"><span class="phase-num">02</span><span class="phase-dur">4-6 days</span></div>
+          <h2>Storage</h2>
+        </header>
+
+        <aside class="lecture" aria-label="Lecture and book notes on I/O and durability">
+          <header class="lecture-head">
+            <span class="lecture-kicker">From the lecture hall and the book</span>
+            <h4>What a write really promises</h4>
+            <p class="lecture-src">Fundamentals of Operating Systems · 07. Storage Management/4. What really happens in a file IO.vtt · OSTEP §39.6 and §42.3</p>
+          </header>
+          <div class="lecture-body">
+            <p><strong>The idea.</strong> <code>read()</code> finds the descriptor, then the inode, then the file-system block, which maps to a logical block address and finally a physical one. Data is copied from the page cache into your user buffer, so a read is two copies, not one. <code>write()</code> is the mirror image: your bytes land in the page cache and the kernel flushes them to the device whenever it decides to.</p>
+            <p><strong>Why fsync exists.</strong> Most of the time a write only means "at some point in the future". OSTEP: the file system buffers writes in memory, and a crash before the flush loses them. <code>fsync(fd)</code> forces all dirty data for that file to disk and returns when the writes complete. It even notes a detail people miss: when you create a file, you may also need to fsync the directory.</p>
+            <p><strong>The journal.</strong> OSTEP's write-ahead logging section is the cleanest explanation of durability: "before overwriting the structures in place, first write down a little note ... describing what you are about to do." On recovery you replay the note. The journal trades a little work on every update for a lot less work after a crash.</p>
+            <p><strong>How it is taught.</strong> He walks the byte's whole journey with concrete numbers: 4096-byte sectors, page cache lookups, LBA translation, SSD flash translation layers. Then the book zooms out to the guarantee.</p>
+            <p><strong>For Durable Objects.</strong> This is the exact machinery under your feet. <mark>SQLite runs in WAL mode inside the object.</mark> A write lands in cache and the log, then replicates. The output gate exists because acknowledging before the commit is a data-loss bug, not an optimization. Awaiting <code>put()</code> is your fsync. Not awaiting it is safe only because the runtime holds the response until the commit.</p>
+          </div>
+          <blockquote class="lecture-quote">"Before overwriting the structures in place, first write down a little note ... describing what you are about to do."<cite>OSTEP, §42.3 Write-Ahead Logging</cite></blockquote>
+        </aside>
+
+        <h3>Two APIs, one database</h3>
+        <p>SQLite-backed objects expose the classic key-value API and the SQL API. KV works well for small, opaque values and simple queues. SQL gives you relational modeling, indexes, and aggregation. Both share the same storage engine and the same billing counters.</p>
+
+        <div class="entry-list">
+          <p class="entry"><strong>Key-value.</strong> <code>get</code>, <code>put</code>, <code>delete</code>, <code>list</code>, <code>deleteAll</code>. Batch up to 128 keys. Keys sort in UTF-8 order. One key and value together cap at 8 MB. On the SQLite backend, <code>ctx.storage.kv</code> offers the same operations synchronously. Its data sits in a hidden <code>__cf_kv</code> table that SQL cannot read.</p>
+          <p class="entry"><strong>Relational.</strong> <code>ctx.storage.sql.exec(query, ...params)</code> returns a cursor. Use <code>one()</code> (which throws unless there is exactly one row), <code>toArray()</code>, <code>raw()</code>, and the <code>columnNames</code> property. One <code>exec</code> may hold several statements, but bindings apply to the last one and the cursor only covers the last one. FTS5, the JSON extension and math functions are available.</p>
+          <p class="entry"><strong>Local reads.</strong> Inside the object, SQL is a synchronous C call. The cursor exposes <code>rowsRead</code> and <code>rowsWritten</code>, the same numbers that appear on your bill. <code>ctx.storage.sql.databaseSize</code> reports the database size in bytes.</p>
+          <p class="entry"><strong>PITR.</strong> <span class="term">Bookmarks</span> let you restore any point in the last 30 days. Runtime API only, whole object, not available in local dev.</p>
+        </div>
+
+        <h3>Schema migrations that cannot race</h3>
+        <p>The constructor may run before any request after a cold start. Run migrations inside <code>blockConcurrencyWhile</code>, so no event is delivered until the schema is ready. Track the version in a <code>_sql_schema_migrations</code> table: <code>PRAGMA user_version</code> is not supported by Durable Objects SQLite storage. If the callback throws, the object is reset, so keep migrations small and correct.</p>
+        <div class="code-block" data-lang="js">
+          <div class="code-head"><span class="code-lang">javascript</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>export class Notes extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    ctx.blockConcurrencyWhile(async () => {
+      this.sql.exec(`CREATE TABLE IF NOT EXISTS _sql_schema_migrations (
+        id INTEGER PRIMARY KEY,
+        applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`);
+      const v = this.sql
+        .exec("SELECT COALESCE(MAX(id), 0) AS v FROM _sql_schema_migrations")
+        .one().v;
+      if (v &lt; 1) {
+        this.sql.exec(`CREATE TABLE notes (
+          id INTEGER PRIMARY KEY,
+          body TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        )`);
+        this.sql.exec("CREATE INDEX notes_created ON notes (created_at DESC)");
+        this.sql.exec("INSERT INTO _sql_schema_migrations (id) VALUES (1)");
+      }
+      if (v &lt; 2) {
+        this.sql.exec("ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0");
+        this.sql.exec("INSERT INTO _sql_schema_migrations (id) VALUES (2)");
+      }
+    });
+  }
+
+  add(body) {
+    const row = this.sql
+      .exec("INSERT INTO notes (body, created_at) VALUES (?, ?) RETURNING id", body, Date.now())
+      .one();
+    return row.id;
+  }
+
+  recent(limit = 20) {
+    return this.sql
+      .exec("SELECT id, body, created_at, pinned FROM notes ORDER BY pinned DESC, created_at DESC LIMIT ?", limit)
+      .toArray();
+  }
+}</code></pre>
+        </div>
+
+        <h3>Transactions</h3>
+        <p>Each storage call is already atomic and isolated. For multiple statements, wrap them with <code>ctx.storage.transactionSync()</code>. Do not issue <code>BEGIN</code> or <code>SAVEPOINT</code> yourself. The callback must be synchronous.</p>
+        <div class="code-block" data-lang="js">
+          <div class="code-head"><span class="code-lang">javascript</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>transfer(amount) {
+  return this.ctx.storage.transactionSync(() =&gt; {
+    const from = this.sql.exec("SELECT balance FROM accounts WHERE id = 1").one().balance;
+    if (from &lt; amount) throw new Error("insufficient funds");
+    this.sql.exec("UPDATE accounts SET balance = balance - ? WHERE id = 1", amount);
+    this.sql.exec("UPDATE accounts SET balance = balance + ? WHERE id = 2", amount);
+    return from - amount;
+  });
+}</code></pre>
+        </div>
+
+        <h3>What awaiting a write does</h3>
+        <p><mark>Writes without an intervening await are grouped and submitted atomically.</mark> Awaiting <code>put()</code> applies backpressure and ends that group. Responses are still held by the <span class="term">output gate</span> until prior writes commit. That is why the fast pattern, fire the write and keep computing, stays correct.</p>
+
+        <h3>Point-in-time recovery</h3>
+        <div class="code-block" data-lang="js">
+          <div class="code-head"><span class="code-lang">javascript</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>// Restore to one hour ago, then abort so the runtime restarts the object.
+const bookmark = await this.ctx.storage.getBookmarkForTime(Date.now() - 3600_000);
+const undo = await this.ctx.storage.onNextSessionRestoreBookmark(bookmark);
+this.ctx.abort("restored from bookmark", { retryAlarm: false });</code></pre>
+        </div>
+
+        <h3>Limits worth memorizing</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Limit</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td>Storage per object</td><td>10 GB (Workers Paid). Free: 5 GB per account; one docs page still says 1 GB per object.</td></tr>
+              <tr><td>Key + value</td><td>8 MB</td></tr>
+              <tr><td>Row, string, or BLOB</td><td>8 MB</td></tr>
+              <tr><td>Columns per table</td><td>100</td></tr>
+              <tr><td>SQL statement length</td><td>100 KB</td></tr>
+              <tr><td>Bound parameters per query</td><td>100</td></tr>
+              <tr><td>Arguments per SQL function</td><td>32</td></tr>
+              <tr><td>LIKE / GLOB pattern</td><td>50 bytes</td></tr>
+              <tr><td>Classes per account</td><td>500 (Paid), 100 (Free)</td></tr>
+              <tr><td>Received WebSocket message</td><td>32 MiB</td></tr>
+              <tr><td>CPU per request</td><td>30 s default, up to 5 minutes via <code>limits.cpu_ms</code></td></tr>
+              <tr><td>Simultaneous outgoing connections</td><td>6 per request</td></tr>
+              <tr><td>Throughput per object</td><td>Soft 1,000 req/s, one thread</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warn">
+          <span class="callout-title">Storage pitfalls</span>
+          <p><strong>Cursor lifetime.</strong> Consume a cursor before the next <code>await</code>. Resuming after an await loses snapshot isolation and may see newer writes.<br>
+          <strong>Billing counts operations, not bytes.</strong> A full-table scan is rows read. Add the index. But each index update also counts as an extra row written.<br>
+          <strong><code>deleteAll()</code> is the only way to fully empty storage.</strong> Dropping a table or deleting keys can leave metadata behind, and storage stays billable.<br>
+          <strong>PITR is not a backup.</strong> It restores the whole object and lives inside the same platform. Export anything you cannot lose.<br>
+          <strong>Large integers lose precision.</strong> SQLite int64 values pass through JavaScript numbers, so anything above 2^53 does not round-trip exactly.</p>
+        </div>
+
+        <p class="deliverable-line"><strong>A per-object todo app.</strong> One object per list. Real schema with an index, two versioned migrations, a transaction that moves items between lists, and a restore test using a bookmark. Show me the query plan for the hot query.</p>
+      </section>
+
+      <section id="phase-3" class="phase" data-phase="3">
+        <header class="phase-head">
+          <div class="phase-marker"><span class="phase-num">03</span><span class="phase-dur">4-6 days</span></div>
+          <h2>Concurrency and durability</h2>
+        </header>
+
+        <p>The operating-systems course states the goal plainly: we want to execute a series of instructions atomically. Threads solve it with locks. Durable Objects solve the common cases in the runtime, so the natural code is also the correct code.</p>
+
+        <aside class="lecture" aria-label="Lecture notes on concurrency and idempotency">
+          <header class="lecture-head">
+            <span class="lecture-kicker">From the lecture hall</span>
+            <h4>The lost update, the mutex, and the double payment</h4>
+            <p class="lecture-src">Fundamentals of Operating Systems · 06. Process Management/4. Concurrency.vtt · Fundamentals of Backend Engineering · 05. Backend Execution Patterns/11. Backend Idempotency.vtt</p>
+          </header>
+          <div class="lecture-body">
+            <p><strong>The idea.</strong> Two threads increment the same variable. Both read 1 into their own registers, both add, both store 2. One increment vanished. The fix is a mutex, a binary lock with ownership: only the acquirer may release it. A semaphore is a counter without ownership, so any holder can signal it. A thread that dies holding a mutex can deadlock everything.</p>
+            <p><strong>The second half.</strong> A client times out after sending a request. The request was processed, but the client never learned that. It retries, and the comment is posted twice, or the payment runs twice. Idempotency means a request can repeat without changing the outcome. The practical recipes are a unique request ID with a dedupe record, an upsert, and a unique constraint. GET must stay side-effect free, because browsers and proxies retry it without asking.</p>
+            <p><strong>How it is taught.</strong> He walks both timelines instruction by instruction, then pivots to systems: Postgres connection limits, sticky sessions, JWT versus server sessions, and the uncomfortable fact that nothing is free.</p>
+            <p><strong>For Durable Objects.</strong> The <span class="term">input gate</span> is a mutex the runtime holds across requests. It protects the read-modify-write that starts a storage operation, but not two calls launched from one event. Retries are at-least-once, so the idempotency lecture applies directly: unique keys in SQLite, dedupe rows, idempotency headers on external calls.</p>
+          </div>
+          <blockquote class="lecture-quote">"The client timeout has hit. The request was actually processed, but the client didn't know."<cite>05. Backend Execution Patterns/11. Backend Idempotency</cite></blockquote>
+        </aside>
+
+        <h3>The input gate</h3>
+        <div class="callout head">
+          <span class="callout-title">The rule</span>
+          <p>While a storage operation is executing, no events are delivered to the object except storage completion events. Other events wait until the object is no longer running JavaScript and no longer waiting on storage.</p>
+        </div>
+        <p>This closes the read-modify-write race across requests. Two requests cannot both read the counter before either writes it, because the second request is not delivered while the first is inside storage. <mark>The gate reopens after storage settles and no code is executing.</mark></p>
+        <p>The gate is specific to storage. Awaiting a <code>fetch()</code> or other network I/O opens it, because the runtime cannot know that it is safe to freeze all other work. That is why a long external call is a place where other requests interleave.</p>
+
+        <h3>The output gate</h3>
+        <div class="callout head">
+          <span class="callout-title">The rule</span>
+          <p>Outgoing messages are held until all prior storage writes are confirmed. If a write fails, held messages are replaced by errors and the object restarts.</p>
+        </div>
+        <p>This is why you can skip <code>await put()</code> without lying to clients. The response is not delivered until the write commits. The same holds for outbound <code>fetch()</code> calls. Nothing outside the object observes a success that did not persist.</p>
+
+        <h3>Automatic caching</h3>
+        <p>The storage layer keeps megabytes of hot data in memory. Gets hit the cache. Puts complete instantly against it. Combined with gates, the simple code path is fast and correct at once. Escape hatches exist for experts: <code>allowConcurrency</code>, <code>noCache</code>, <code>allowUnconfirmed</code>.</p>
+
+        <div class="figure">
+          <div class="sim" data-component="gates">
+            <div class="sim-lanes" data-lanes></div>
+            <div class="sim-counters"><span>counter <strong data-counter>10</strong></span><span>returned <strong data-returns>A: - B: -</strong></span></div>
+            <div class="sim-verdict" data-verdict></div>
+            <div class="controls">
+              <div class="ctl-group" role="group" aria-label="Gate mode">
+                <button class="ctl-btn" type="button" data-gate-mode="off" aria-pressed="false">Gates off</button>
+                <button class="ctl-btn" type="button" data-gate-mode="on" aria-pressed="true">Gates on</button>
+              </div>
+              <button class="ctl-btn" type="button" data-gates-step>Step</button>
+              <button class="ctl-btn" type="button" data-gates-run>Run to end</button>
+              <button class="ctl-btn" type="button" data-gates-reset>Reset</button>
+            </div>
+          </div>
+          
+        </div>
+
+        <h3>blockConcurrencyWhile</h3>
+        <p>This blocks every other event until the callback settles. Use it for constructor initialization and migrations, not for request handling. It has a 30-second timeout, and a thrown error resets the object. Catch errors you want to survive. Throughput is the price: if each call takes 5 ms, that object tops out near 200 requests per second.</p>
+
+        <h3>What the gates do not protect</h3>
+        <div class="callout warn">
+          <span class="callout-title">The remaining race</span>
+          <p>Two calls started from the same event, without awaiting the first, can interleave at their awaits. There is no event boundary between them, so gates have nothing to defer. Start one call per event, or guard the critical section with <code>blockConcurrencyWhile</code> or a promise lock.</p>
+        </div>
+
+        <h3>Retries, at-least-once, and idempotency</h3>
+        <p>The runtime retries calls that fail before reaching the object, or that drop with unknown receipt. It never retries <code>.overloaded</code> errors or HTTP error responses such as <code>500</code>, and retries do not count against the subrequest limit. Up to five attempts run within a ten-second window by default. Mark a method retry-safe with <code>retryable()</code>. A retry never causes the same method to run twice unless you marked it. Even so, alarms and your own retry loops can duplicate work. External effects must be idempotent.</p>
+        <div class="code-block" data-lang="js">
+          <div class="code-head"><span class="code-lang">javascript</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>import { retryable } from "cloudflare:durable-objects";
+
+export class Orders extends DurableObject {
+  static {
+    // Declares: safe to retry. Overrides and wrappers need their own mark.
+    retryable(this.prototype.process);
+  }
+
+  async process(orderId, amount) {
+    // A unique constraint makes a duplicate execution harmless.
+    const inserted = this.sql.exec(
+      "INSERT OR IGNORE INTO processed (order_id, at) VALUES (?, ?) RETURNING order_id",
+      orderId, Date.now(),
+    ).toArray();
+    if (inserted.length === 0) return { duplicate: true };
+
+    this.sql.exec("UPDATE ledger SET balance = balance + ? WHERE id = 1", amount);
+    // The external effect carries the same key, so the receiver dedupes too.
+    await fetch("https://payments.example/charge", {
+      method: "POST",
+      headers: { "idempotency-key": orderId },
+      body: JSON.stringify({ amount }),
+    });
+    return { ok: true };
+  }
+}</code></pre>
+        </div>
+
+        <h3>Error taxonomy</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Signal</th><th>Meaning</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td><code>e.retryable</code></td><td>Transient failure.</td><td>Retry with exponential backoff and jitter.</td></tr>
+              <tr><td><code>e.overloaded</code></td><td>The object is saturated.</td><td>Back off. Do not retry hard. Reduce work per object.</td></tr>
+              <tr><td><code>e.remote</code></td><td>The exception came from the object's code.</td><td>Treat it as a normal application error.</td></tr>
+              <tr><td>Stub throws</td><td>The stub's channel is broken.</td><td>Recreate the stub before the next attempt.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Stub retry policy is configurable with <code>get(id, { retry: { maxRetries, timeoutMs } })</code>. Defaults are four retries and a ten-second timeout. If your own loop retries too, the attempts multiply. Set <code>maxRetries: 0</code> when your loop should be the only retry source.</p>
+
+        <h3>There are no shutdown hooks</h3>
+        <p>An object can reset for a deploy, a runtime update, eviction, or a storage timeout. On shutdown, an in-flight HTTP or RPC request may finish only if it never touches storage; one that touches storage is stopped at once to keep global uniqueness. WebSocket connections are terminated so the next instance can take over. Persist progress as you go, not at the end. A checkpoint after every unit of work is cheap here, because the database is local.</p>
+
+        <p class="deliverable-line"><strong>An idempotent job processor.</strong> Accept a job, write it durably, process it, and survive being evicted mid-work. Prove with a test that delivering the same job twice changes state once. Then load-test it until you see an overloaded error, and handle it correctly.</p>
+      </section>
+
+      <section id="phase-4" class="phase" data-phase="4">
+        <header class="phase-head">
+          <div class="phase-marker"><span class="phase-num">04</span><span class="phase-dur">2-3 days</span></div>
+          <h2>Alarms and time</h2>
+        </header>
+
+        <aside class="lecture" aria-label="Lecture notes on asynchronous I/O">
+          <header class="lecture-head">
+            <span class="lecture-kicker">From the lecture hall</span>
+            <h4>One blocked read stops the whole loop</h4>
+            <p class="lecture-src">Fundamentals of Operating Systems · 08. Socket Management/6. Asynchronous IO.vtt</p>
+          </header>
+          <div class="lecture-body">
+            <p><strong>The idea.</strong> Most kernel I/O is blocking. A <code>read()</code> on an empty receive buffer does not return, and <code>accept()</code> waits when there are no connections. In a single-threaded server, one slow client freezes every other connection behind it. That is the entire motivation for asynchronous I/O.</p>
+            <p><strong>Two philosophies.</strong> Readiness means the kernel tells you a descriptor is ready, and you perform the call yourself. Completion means you submit a job and the kernel does the work and reports back. Files fit completion, not readiness, because a file is always "ready", it just takes time.</p>
+            <p><strong>The evolution.</strong> <code>select()</code> copies a set of descriptors into the kernel and scans all of them after one becomes ready. <code>epoll()</code> registers interest once, lets the kernel maintain the ready list, and returns only the events that fired. Level-triggered repeats an event while it stays ready. Edge-triggered reports the change once, which is more efficient and harder to get right. <code>io_uring</code> shares submission and completion queues in memory, so there are almost no syscalls, at the price of a large shared-memory attack surface.</p>
+            <p><strong>How it is taught.</strong> Pseudo-code with ten connections, then the kernel structures, then the story of Google's security team paying out a million dollars in io_uring bounties and disabling it on ChromeOS and Android. Finally libuv, which hides all of it and adds a thread pool for files, DNS and crypto.</p>
+            <p><strong>For Durable Objects.</strong> Your object is that loop. Alarms are another event source in it. While synchronous work runs, no event runs, not a WebSocket message and not an alarm. Hibernation means the loop has no events and no pending I/O. The input gate is the runtime deferring events while storage is in flight.</p>
+          </div>
+          <blockquote class="lecture-quote">"This is an infinite loop you call epoll with."<cite>08. Socket Management/6. Asynchronous IO</cite></blockquote>
+        </aside>
+
+        <h3>The API is small</h3>
+        <div class="code-block" data-lang="js">
+          <div class="code-head"><span class="code-lang">javascript</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>await this.ctx.storage.setAlarm(Date.now() + 10_000); // overrides any existing alarm
+const when = await this.ctx.storage.getAlarm();          // ms epoch or null
+await this.ctx.storage.deleteAlarm();
+
+// The runtime calls this when the alarm fires.
+async alarm(alarmInfo) {
+  // alarmInfo: { retryCount, isRetry }
+}</code></pre>
+        </div>
+
+        <h3>Guarantees, exactly</h3>
+        <ul>
+          <li><strong>One alarm per object at a time.</strong> Setting a new one overrides the old one.</li>
+          <li><strong><span class="term">At-least-once</span> execution.</strong> A handler that throws retries with exponential backoff starting at 2 seconds, up to six retries.</li>
+          <li><strong>Only the latest <code>setAlarm()</code> is retried.</strong> If the handler reschedules, the new schedule wins.</li>
+          <li><strong>The handler has 15 minutes of wall time.</strong> It is a durable invocation, not a request.</li>
+          <li><strong>Alarms bill as a row write.</strong> They are cheap but not free, and a loop is expensive.</li>
+          <li><strong>The constructor runs before the alarm handler on wake.</strong> Never call <code>setAlarm</code> unconditionally there. It clobbers the pending alarm, and the handler never runs.</li>
+          <li><strong>A due alarm can arrive late,</strong> by up to a minute during maintenance or failover. Millisecond timestamps are a target, not a promise.</li>
+          <li><strong><code>deleteAll()</code> clears an armed alarm</strong> from compatibility date <code>2026-02-24</code>. Before that date, call <code>deleteAlarm()</code> first.</li>
+        </ul>
+
+        
+
+        <h3>The pattern: arm only when work exists</h3>
+        <div class="code-block" data-lang="js">
+          <div class="code-head"><span class="code-lang">javascript</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>export class Batcher extends DurableObject {
+  async enqueue(item) {
+    await this.ctx.storage.put(`item:${crypto.randomUUID()}`, item);
+    // Arm only if nothing is armed. Never call setAlarm blindly.
+    if ((await this.ctx.storage.getAlarm()) === null) {
+      await this.ctx.storage.setAlarm(Date.now() + 10_000);
+    }
+  }
+
+  async alarm(info) {
+    try {
+      const items = await this.ctx.storage.list({ prefix: "item:" });
+      if (items.size === 0) return; // no work, no re-arm
+      await fetch("https://upstream.example/batch", {
+        method: "POST",
+        body: JSON.stringify([...items.values()]),
+      });
+      await this.ctx.storage.delete([...items.keys()]);
+    } catch (err) {
+      // Automatic retries run out after six attempts. Take over before that.
+      if (info &amp;&amp; info.retryCount &gt;= 5) {
+        await this.ctx.storage.setAlarm(Date.now() + 30_000);
+        return;
+      }
+      throw err;
+    }
+  }
+}</code></pre>
+        </div>
+
+        <h3>Four patterns that cover most needs</h3>
+        <div class="entry-list">
+          <p class="entry"><strong>Batch window.</strong> Accumulate writes, arm once, drain in the handler. Great for aggregation and outbound APIs.</p>
+          <p class="entry"><strong>TTL.</strong> Re-arm on each touch. Delete everything when the alarm fires. Ephemeral sessions and upload state.</p>
+          <p class="entry"><strong>Per-entity cron.</strong> Store the next due time, process due rows, re-arm for the next one. One object per tenant or agent.</p>
+          <p class="entry"><strong>Alarm chain.</strong> Long jobs checkpoint progress and re-arm. The object can be evicted between steps.</p>
+        </div>
+
+        <div class="callout warn">
+          <span class="callout-title">How alarms become five-figure bills</span>
+          <p><strong>The 20-trillion-read incident.</strong> A developer armed an alarm unconditionally in <code>onStart()</code>, and 60+ preview deployments each created their own objects. The report: 20,213,871,155,804 reads and a ~$34,895 invoice in 8 days. Always check <code>getAlarm()</code> first, clean up previews, and alert on rows read.<br>
+          <strong>The $36k month.</strong> A small project with 81 users compounded three bugs: a queue loop, 12 unbatched writes per request, and an unindexed list scan. <code>storage.put()</code> is a database write, not an assignment.<br>
+          <strong>Analytics can under-report.</strong> The request chart can hide real usage. Reconcile the invoice against storage row counters.<br>
+          <strong>Spending limits are a fence, not a force field.</strong> They launched in beta in November 2026, exclude stored data, and enforce with delay. Pair them with alerts and an application kill switch.</p>
+        </div>
+
+        <p class="deliverable-line"><strong>A spend-safe scheduler.</strong> Per-entity scheduled tasks with a single alarm slot, retry handling, and a TTL cleanup. Write a short design note listing every way it could loop, and the guard for each one. Include one test that proves a second alarm invocation does not duplicate the work.</p>
+      </section>
+
+      <section id="phase-5" class="phase" data-phase="5">
+        <header class="phase-head">
+          <div class="phase-marker"><span class="phase-num">05</span><span class="phase-dur">4-6 days</span></div>
+          <h2>Real-time WebSockets</h2>
+        </header>
+
+        <aside class="lecture" aria-label="Lecture notes on WebSockets">
+          <header class="lecture-head">
+            <span class="lecture-kicker">From the lecture hall</span>
+            <h4>An HTTP request that escapes into a raw socket</h4>
+            <p class="lecture-src">Fundamentals of Backend Engineering · 03. Protocols/10. WebSockets.vtt</p>
+          </header>
+          <div class="lecture-body">
+            <p><strong>The idea.</strong> HTTP/1.0 closed the connection after every request. Keep-alive made connections persistent. WebSocket reuses that persistent connection with an upgrade handshake: a normal GET with <code>Upgrade: websocket</code> and a key, answered by <code>101 Switching Protocols</code>. After that the connection is bidirectional and no longer HTTP.</p>
+            <p><strong>Why not expose TCP to the browser?</strong> Because TCP reaches anything, and a browser tab is untrusted code. The HTTP umbrella gives the browser a controlled place to stand. The upgrade is the controlled escape hatch.</p>
+            <p><strong>The costs.</strong> Proxies must understand upgrades or the socket dies in the middle. Idle connections get dropped, so ping and pong exist. The connection is stateful on both sides, which makes horizontal scaling harder than stateless HTTP. Alternatives matter: long polling and server-sent events are plain HTTP and often enough.</p>
+            <p><strong>How it is taught.</strong> The history first, then a live Node.js chat demo where he disconnects a client and shows the server keeping a stale entry. He fixes it by checking the connection state, and leaves the rest as an exercise.</p>
+            <p><strong>For Durable Objects.</strong> The runtime owns the socket, so the object can hibernate while the connection stays open. The <span class="term">Hibernation API</span> is the difference between paying for a socket's whole lifetime and paying only when a message arrives. Attachments replace the closures his demo kept in an array, and tags replace scanning every connection.</p>
+          </div>
+          <blockquote class="lecture-quote">"A bidirectional communication that is designed for the web."<cite>03. Protocols/10. WebSockets</cite></blockquote>
+        </aside>
+
+        <h3>Two APIs, very different bills</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th></th><th>Standard API</th><th>Hibernation API</th></tr></thead>
+            <tbody>
+              <tr><td>Accept</td><td><code>ws.accept()</code></td><td><code>ctx.acceptWebSocket(ws, tags?)</code></td></tr>
+              <tr><td>Handlers</td><td><code>ws.addEventListener(...)</code></td><td><code>webSocketMessage</code>, <code>webSocketClose</code>, <code>webSocketError</code> methods</td></tr>
+              <tr><td>Can the object sleep?</td><td>No. Duration is billed for the whole connection lifetime.</td><td>Yes. Sockets stay connected while memory is released.</td></tr>
+              <tr><td>Per-connection state</td><td>Closures and maps</td><td><code>serializeAttachment</code> (16 KiB), tags, storage</td></tr>
+              <tr><td>Best for</td><td>Long-lived connections with constant traffic</td><td>Rooms, presence, notifications, anything idle most of the time</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        
+
+        <h3>Hibernation criteria</h3>
+        <p>An object can hibernate only if all conditions hold. No <code>setTimeout</code> or <code>setInterval</code> callbacks are pending. No I/O or <code>waitUntil()</code> promise is unfinished. No outbound connection stays open. No standard-API WebSocket is in use. No request is still being processed. After 10 seconds idle, the runtime may evict it. <mark>Hibernation only applies when the object is the WebSocket server.</mark> A socket it opened as a client never hibernates, and it pins the object for up to 15 minutes per operation.</p>
+
+        <figure class="figure">
+          <div data-component="lifecycle">
+            <div class="fig-scroll">
+              <svg class="lifecycle-svg" viewBox="0 0 640 240" role="img" aria-label="Lifecycle state machine with inactive, active, idle non-hibernateable, and hibernated states">
+                <defs>
+                  <marker id="state-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--line-2)"/>
+                  </marker>
+                </defs>
+                <g class="state-node" data-state="inactive"><rect x="20" y="96" width="120" height="44" rx="5"/><text x="80" y="122">Inactive</text></g>
+                <g class="state-node" data-state="active"><rect x="200" y="96" width="120" height="44" rx="5"/><text x="260" y="122">Active</text></g>
+                <g class="state-node" data-state="idle-nh"><rect x="390" y="22" width="180" height="44" rx="5"/><text x="480" y="48">Idle · non-hibernateable</text></g>
+                <g class="state-node" data-state="hibernated"><rect x="390" y="166" width="180" height="44" rx="5"/><text x="480" y="192">Hibernated</text></g>
+                <path d="M140 118 L 194 118" class="state-edge"/>
+                <path d="M320 108 C 350 108, 350 50, 384 46" class="state-edge"/>
+                <path d="M320 128 C 350 128, 350 186, 384 186" class="state-edge"/>
+                <path d="M480 66 L 480 80 L 80 80 L 80 90" class="state-edge" stroke-dasharray="4 3"/>
+                <path d="M390 188 C 350 188, 350 134, 326 132" class="state-edge"/>
+                <text x="167" y="110" class="fig-tiny" text-anchor="middle">request</text>
+                <text x="352" y="64" class="fig-tiny" text-anchor="middle">10 s · pinned</text>
+                <text x="352" y="160" class="fig-tiny" text-anchor="middle">10 s · idle</text>
+                <text x="220" y="72" class="fig-tiny" text-anchor="middle">70-140 s eviction</text>
+                <text x="358" y="204" class="fig-tiny" text-anchor="middle">wake</text>
+              </svg>
+            </div>
+            <div class="controls">
+              <button class="ctl-btn" type="button" data-life-event="request">Request</button>
+              <button class="ctl-btn" type="button" data-life-event="ws">WS message</button>
+              <button class="ctl-btn" type="button" data-life-event="alarm">Alarm fires</button>
+              <button class="ctl-btn" type="button" data-life-event="idle10">10 s idle</button>
+              <button class="ctl-btn" type="button" data-life-event="idle120">2 min idle</button>
+              <button class="ctl-btn" type="button" data-life-event="timer">setInterval</button>
+              <button class="ctl-btn" type="button" data-life-event="clearTimer">clear timer</button>
+              <button class="ctl-btn" type="button" data-life-reset>Reset</button>
+            </div>
+            <div class="event-log" data-life-log aria-live="polite"></div>
+          </div>
+          
+        </figure>
+
+        <h3>The restoration pattern</h3>
+        <p>When the object wakes, the constructor runs again. Rebuild your session map from <code>getWebSockets()</code> and each socket's attachment. Keep the constructor cheap.</p>
+        <div class="code-block" data-lang="js">
+          <div class="code-head"><span class="code-lang">javascript</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>export class ChatRoom extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sessions = new Map();
+    // Runs on every wake. Restore per-socket state from attachments.
+    for (const ws of this.ctx.getWebSockets()) {
+      const att = ws.deserializeAttachment();
+      if (att) this.sessions.set(ws, att);
+    }
+    // Ping/pong is answered without waking the object at all.
+    this.ctx.setWebSocketAutoResponse(
+      new WebSocketRequestResponsePair("ping", "pong"),
+    );
+  }
+
+  async fetch(request) {
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    const userId = new URL(request.url).searchParams.get("user") ?? "anon";
+
+    // Hibernation API: the connection outlives the in-memory object.
+    this.ctx.acceptWebSocket(server, ["room:lobby"]);
+    const attachment = { userId, joinedAt: Date.now() };
+    server.serializeAttachment(attachment);
+    this.sessions.set(server, attachment);
+
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async webSocketMessage(ws, message) {
+    const { userId } = ws.deserializeAttachment();
+    const text = typeof message === "string" ? message : new TextDecoder().decode(message);
+    for (const peer of this.ctx.getWebSockets()) {
+      if (peer !== ws) peer.send(JSON.stringify({ userId, text }));
+    }
+  }
+
+  async webSocketClose(ws, code, reason) {
+    this.sessions.delete(ws);
+    // On compatibility dates from 2026-04-07 the runtime completes the close
+    // handshake. Calling ws.close(code, reason) is still safe on older dates.
+  }
+}</code></pre>
+        </div>
+
+        <h3>Capacity and practical limits</h3>
+        <ul>
+          <li>Up to <strong>32,768 WebSockets</strong> per object.</li>
+          <li>Up to <strong>10 tags</strong> per socket, each up to 256 characters. Tags are how you address rooms, users, or shards without scanning everything.</li>
+          <li>Received messages cap at <strong>32 MiB</strong>. Attachments cap at <strong>16 KiB</strong>. Store a reference, not a blob.</li>
+          <li>Auto-response request and response strings cap at 2,048 characters each.</li>
+          <li>Hibernatable WebSocket event timeout can be raised up to 7 days.</li>
+        </ul>
+
+        <div class="callout warn">
+          <span class="callout-title">Pitfalls</span>
+          <p><strong><code>accept()</code> instead of <code>acceptWebSocket()</code></strong> silently keeps the object pinned and bills duration for the entire connection.<br>
+          <strong>Module-level variables</strong> are not restored after a wake. Use attachments or storage.<br>
+          <strong>Intervals and timers</strong> disable hibernation. Use alarms for time-based work.<br>
+          <strong>Server-sent events and long polling</strong> cannot hibernate. They hold a request open by definition.<br>
+          <strong>Slow consumers</strong> need backpressure. A broadcast to ten thousand sockets is ten thousand sends.</p>
+        </div>
+
+        <p class="deliverable-line"><strong>A hibernating chat room.</strong> One object per room, hibernating sockets, attachment-based user state, tags for rooms, and a ping/pong auto-response. Prove it survives: connect two clients, force an eviction in local dev, send a message from one, and receive it on the other.</p>
+      </section>
+
+      <section id="phase-6" class="phase" data-phase="6">
+        <header class="phase-head">
+          <div class="phase-marker"><span class="phase-num">06</span><span class="phase-dur">1 week</span></div>
+          <h2>Architecture at scale</h2>
+        </header>
+
+        <aside class="lecture" aria-label="Lecture notes on stateful and stateless backends">
+          <header class="lecture-head">
+            <span class="lecture-kicker">From the lecture hall</span>
+            <h4>Stateful is not a bad word, and stateless is not a medal</h4>
+            <p class="lecture-src">Fundamentals of Backend Engineering · 02. Backend Communication Design Patterns/10. Stateful vs Stateless.vtt</p>
+          </header>
+          <div class="lecture-body">
+            <p><strong>The idea.</strong> A stateful backend stores state about its clients in memory and depends on that state being there. A stateless backend keeps nothing essential and expects the client to carry state with every request. The honest test: restart the backend while it is idle. Can the client's workflow continue as if nothing happened? If yes, the application is stateless, even if it writes logs to a database.</p>
+            <p><strong>The nuance.</strong> The system can be stateful while the application is stateless. A session stored in Postgres makes the backend disposable and the system still depends on the database. Protocols follow the same split. TCP is stateful and UDP is stateless. HTTP is stateless on top of stateful TCP, and QUIC is stateful on top of stateless UDP.</p>
+            <p><strong>How it is taught.</strong> He opens by warning that the definitions are contentious and tells you to take them with a grain of salt. Then he shows a login flow where the session lives in memory, restarts the backend, and the user is thrown back to the login page. Sticky sessions are introduced as the workaround, the database session as the fix.</p>
+            <p><strong>For Durable Objects.</strong> The object is deliberately the stateful piece. Put the state there, and the rest of your system can be disposable Workers that restart without breaking a client. The design question is not "stateful or stateless" but "which entity owns which state, and who is allowed to be restarted".</p>
+          </div>
+          <blockquote class="lecture-quote">"A stateful backend stores state about its clients in its memory ... it actually depends on that information being there."<cite>02. Backend Communication Design Patterns/10. Stateful vs Stateless</cite></blockquote>
+        </aside>
+
+        <h3>Step 1: choose the atom of coordination</h3>
+        <p>Every object should represent one logical unit that needs serialized access to its own state. A chat room, a document, a user's workspace, a game match, an agent conversation. This choice sets your consistency boundary, your scaling unit, and your failure boundary. Get it wrong and no amount of code fixes it.</p>
+
+        <h3>Step 2: separate control from data</h3>
+        <p>The <span class="term">control plane</span> manages metadata and lifecycle: creating a document, listing a user's rooms, changing configuration. The <span class="term">data plane</span> handles the high-volume work: reading and writing the document itself. Route data traffic straight to the object that owns the data. Never make every request pass through one account-level object.</p>
+
+        <div class="plane-diagram" role="img" aria-label="Control plane publishes configuration through KV to Workers. Data plane Workers route directly to per-entity Durable Objects, which emit events to a queue for analytics.">
+          <div class="plane-row">
+            <span class="plane-label">Control</span>
+            <span class="plane-nodes">
+              <span class="plane-node accent">Account DO</span>
+              <span class="plane-arrow">publishes</span>
+              <span class="plane-node">KV config</span>
+              <span class="plane-arrow">cached by</span>
+              <span class="plane-node">Worker</span>
+            </span>
+          </div>
+          <div class="plane-row">
+            <span class="plane-label">Data</span>
+            <span class="plane-nodes">
+              <span class="plane-node">Worker</span>
+              <span class="plane-arrow">routes by name</span>
+              <span class="plane-node accent">Doc DO</span>
+              <span class="plane-node accent">Room DO</span>
+              <span class="plane-node accent">Agent DO</span>
+            </span>
+          </div>
+          <div class="plane-row">
+            <span class="plane-label">Async</span>
+            <span class="plane-nodes">
+              <span class="plane-node">DO events</span>
+              <span class="plane-arrow">enqueue</span>
+              <span class="plane-node">Queue</span>
+              <span class="plane-arrow">sink</span>
+              <span class="plane-node">R2 / analytics</span>
+            </span>
+          </div>
+        </div>
+
+        <h3>Step 3: compose parent and child objects</h3>
+        <div class="entry-list">
+          <p class="entry"><strong>Parent and children.</strong> A workspace object indexes its documents. Children do the work. The parent stays off the hot path and bounded in size.</p>
+          <p class="entry"><strong>Loopback bindings.</strong> <code>ctx.exports</code> exposes the Worker's own top-level exports to the object, so code inside a DO can reach sibling classes without a separate service binding.</p>
+          <p class="entry"><strong>Per-user constellation.</strong> One session object per conversation, owned by a user index. Each conversation has isolated memory and its own schedule.</p>
+          <p class="entry"><strong>Session per object.</strong> One object per live collaborative session. Natural for editors, games, and calls. Dies when the session ends.</p>
+          <p class="entry"><strong>Shared shards by load.</strong> A fixed pool of worker objects behind a router that places work by current load. For many quiet entities with bursty traffic.</p>
+          <p class="entry"><strong>Fan-out hub.</strong> One upstream source, many read-only viewers. The hub broadcasts, viewers keep their own state.</p>
+          <p class="entry"><strong>Ingest buffer.</strong> Bursty writes from many clients, coalesced by one object per key, then flushed downstream in batches.</p>
+        </div>
+
+        <h3>Step 4: placement</h3>
+        <p>Objects live in one location at a time. You can hint with <code>locationHint</code> when creating a stub, or restrict with a jurisdiction such as <code>eu</code> or <code>fedramp</code>. A hint only applies to the first <code>get()</code> that creates the object, and it is best effort: the object is placed to minimize latency from the hinted region, not necessarily inside it. A jurisdiction is stronger. It restricts where the object runs and stores data, and the same name maps to different IDs in different jurisdictions. Not every Cloudflare location supports Durable Objects. Check where.durableobjects.live for the live map and the data-location docs for the rules.</p>
+
+        <h3>Step 5: sizing and the hot object</h3>
+        <p>A single object is a soft 1,000 requests per second, one thread, roughly 128 MB of memory. Past that, requests queue and then fail as overloaded. Sizing is a design activity, not a config value. Load-test your object with realistic payloads, then split by entity or move heavy work off the hot path.</p>
+        <div class="callout note">
+          <span class="callout-title">Shared isolates</span>
+          <p>Multiple objects of the same class can share an isolate. Only one thread runs JavaScript in it at a time. A synchronous 200 ms JSON parse in one object delays every neighbor in the same isolate. Keep synchronous work short and measure p99, not average.</p>
+        </div>
+
+        <figure class="figure">
+  <div class="fig-scroll">
+    <svg id="do-scaleout" viewBox="0 0 720 360" role="img" aria-labelledby="do-scaleout-title">
+      <title id="do-scaleout-title">Two panels: one hot Durable Object with a single queue and one thread under a dense fan of requests, compared with the same requests spread across four objects, each with its own queue and SQLite.</title>
+      <defs>
+        <marker id="do-scaleout-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--line-2)"/>
+        </marker>
+      </defs>
+      <rect x="16" y="36" width="330" height="304" rx="8" fill="var(--panel)" stroke="var(--line)"/>
+      <rect x="374" y="36" width="330" height="304" rx="8" fill="var(--panel)" stroke="var(--line)"/>
+      <text x="32" y="60" class="fig-small">scale up · one object</text>
+      <text x="390" y="60" class="fig-small">scale out · many objects</text>
+      <line x1="32" y1="72" x2="330" y2="72" stroke="var(--line)"/>
+      <line x1="390" y1="72" x2="688" y2="72" stroke="var(--line)"/>
+      <g fill="var(--ink)">
+        <circle cx="34" cy="88" r="2.5"/><circle cx="34" cy="108" r="2.5"/><circle cx="34" cy="128" r="2.5"/>
+        <circle cx="34" cy="148" r="2.5"/><circle cx="34" cy="168" r="2.5"/><circle cx="34" cy="188" r="2.5"/>
+        <circle cx="34" cy="208" r="2.5"/><circle cx="34" cy="228" r="2.5"/><circle cx="34" cy="248" r="2.5"/>
+        <circle cx="34" cy="268" r="2.5"/><circle cx="34" cy="288" r="2.5"/><circle cx="34" cy="308" r="2.5"/>
+      </g>
+      <path class="fig-fan" d="M37 88 L146 198 M37 108 L146 198 M37 128 L146 198 M37 148 L146 198 M37 168 L146 198 M37 188 L146 198 M37 208 L146 198 M37 228 L146 198 M37 248 L146 198 M37 268 L146 198 M37 288 L146 198 M37 308 L146 198" stroke="var(--line-2)" stroke-width="1" fill="none"/>
+      <g fill="var(--panel-2)" stroke="var(--line-2)">
+        <rect x="150" y="164" width="34" height="8" rx="1"/><rect x="150" y="176" width="34" height="8" rx="1"/>
+        <rect x="150" y="188" width="34" height="8" rx="1"/><rect x="150" y="200" width="34" height="8" rx="1"/>
+        <rect x="150" y="212" width="34" height="8" rx="1"/><rect x="150" y="224" width="34" height="8" rx="1"/>
+      </g>
+      <text x="167" y="248" class="fig-tiny" text-anchor="middle">queue</text>
+      <path d="M184 198 L208 198" class="fig-line" marker-end="url(#do-scaleout-arrow)"/>
+      <rect x="212" y="128" width="120" height="140" rx="6" fill="var(--panel-2)" stroke="var(--accent)" stroke-width="1.5"/>
+      <text x="272" y="158" class="fig-strong" text-anchor="middle">one hot DO</text>
+      <text x="272" y="178" class="fig-tiny fig-accent-text" text-anchor="middle">one thread</text>
+      <rect x="228" y="192" width="88" height="26" rx="3" fill="var(--bg)" stroke="var(--line)"/>
+      <text x="272" y="209" class="fig-tiny" text-anchor="middle">SQLite</text>
+      <rect x="228" y="226" width="88" height="26" rx="3" fill="var(--bg)" stroke="var(--line)"/>
+      <text x="272" y="243" class="fig-tiny" text-anchor="middle">memory</text>
+      <g fill="var(--ink)">
+        <circle cx="392" cy="88" r="2.5"/><circle cx="392" cy="104" r="2.5"/><circle cx="392" cy="120" r="2.5"/>
+        <circle cx="392" cy="148" r="2.5"/><circle cx="392" cy="164" r="2.5"/><circle cx="392" cy="180" r="2.5"/>
+        <circle cx="392" cy="208" r="2.5"/><circle cx="392" cy="224" r="2.5"/><circle cx="392" cy="240" r="2.5"/>
+        <circle cx="392" cy="268" r="2.5"/><circle cx="392" cy="284" r="2.5"/><circle cx="392" cy="300" r="2.5"/>
+      </g>
+      <path class="fig-fan" d="M394 88 L514 104 M394 104 L514 104 M394 120 L514 104 M394 148 L514 164 M394 164 L514 164 M394 180 L514 164 M394 208 L514 224 M394 224 L514 224 M394 240 L514 224 M394 268 L514 284 M394 284 L514 284 M394 300 L514 284" stroke="var(--line-2)" stroke-width="1" fill="none"/>
+      <g fill="var(--panel-2)" stroke="var(--line-2)">
+        <rect x="514" y="92" width="26" height="5" rx="1"/><rect x="514" y="101" width="26" height="5" rx="1"/><rect x="514" y="110" width="26" height="5" rx="1"/>
+        <rect x="514" y="152" width="26" height="5" rx="1"/><rect x="514" y="161" width="26" height="5" rx="1"/><rect x="514" y="170" width="26" height="5" rx="1"/>
+        <rect x="514" y="212" width="26" height="5" rx="1"/><rect x="514" y="221" width="26" height="5" rx="1"/><rect x="514" y="230" width="26" height="5" rx="1"/>
+        <rect x="514" y="272" width="26" height="5" rx="1"/><rect x="514" y="281" width="26" height="5" rx="1"/><rect x="514" y="290" width="26" height="5" rx="1"/>
+      </g>
+      <path d="M540 104 L556 104" class="fig-line" marker-end="url(#do-scaleout-arrow)"/>
+      <path d="M540 164 L556 164" class="fig-line" marker-end="url(#do-scaleout-arrow)"/>
+      <path d="M540 224 L556 224" class="fig-line" marker-end="url(#do-scaleout-arrow)"/>
+      <path d="M540 284 L556 284" class="fig-line" marker-end="url(#do-scaleout-arrow)"/>
+      <g fill="var(--panel-2)" stroke="var(--line-2)">
+        <rect x="560" y="78" width="120" height="52" rx="4"/>
+        <rect x="560" y="138" width="120" height="52" rx="4"/>
+        <rect x="560" y="198" width="120" height="52" rx="4"/>
+        <rect x="560" y="258" width="120" height="52" rx="4"/>
+      </g>
+      <g class="fig-strong" text-anchor="middle">
+        <text x="620" y="101">DO</text><text x="620" y="161">DO</text><text x="620" y="221">DO</text><text x="620" y="281">DO</text>
+      </g>
+      <g class="fig-tiny" text-anchor="middle">
+        <text x="620" y="119">SQLite</text><text x="620" y="179">SQLite</text><text x="620" y="239">SQLite</text><text x="620" y="299">SQLite</text>
+      </g>
+    </svg>
+  </div>
+  <figcaption>The same requests either pile into one hot object with a single queue and thread, or spread across many objects that each keep their own queue and SQLite, so no single object is the bottleneck.</figcaption>
+</figure>
+
+<h3>Step 6: cross-object communication</h3>
+        <p>Calling another object is a network call with its own retries and latency. Prefer queues or pub/sub for eventual consistency between objects, and synchronous RPC only for short request paths that genuinely need an answer. Design for the fact that message delivery is at-least-once.</p>
+        <div class="code-block" data-lang="js">
+          <div class="code-head"><span class="code-lang">javascript · front door routing</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    // High-volume path: straight to the object that owns the data.
+    const doc = url.pathname.match(/^\/doc\/([^/]+)(\/.*)?$/);
+    if (doc) {
+      const stub = env.DOCS.getByName(`doc:${doc[1]}`);
+      return stub.fetch(new Request(new URL(doc[2] || "/", url), request));
+    }
+    // Low-volume path: the bounded control plane.
+    if (url.pathname.startsWith("/account/")) {
+      return env.ACCOUNTS.getByName("account:42").fetch(request);
+    }
+    return new Response("not found", { status: 404 });
+  },
+};</code></pre>
+        </div>
+
+        <h3>Step 7: cost as a design constraint</h3>
+        <p>Every request, every active second, every row read or written is billed. A design that fans one request into a thousand object calls is a thousand requests. Batch, cache in memory, coalesce writes, and keep the hot path inside one object. The cost calculator later in this guide is a design tool, not an afterthought.</p>
+
+        <p class="deliverable-line"><strong>A design document for a multi-tenant app.</strong> One control-plane object per account. One data-plane object per document. A queue for cross-object propagation. KV for configuration fan-out. Include a diagram, the naming scheme, the placement strategy, expected requests per second per object, and a load-test plan. Then defend the atom choice: why per document and not per user or per page?</p>
+      </section>
+
+      <section id="phase-7" class="phase" data-phase="7">
+        <header class="phase-head">
+          <div class="phase-marker"><span class="phase-num">07</span><span class="phase-dur">1-2 weeks</span></div>
+          <h2>Internals and self-hosting</h2>
+        </header>
+
+        <aside class="lecture" aria-label="Book notes on Communicating Sequential Processes">
+          <header class="lecture-head">
+            <span class="lecture-kicker">From the bookshelf</span>
+            <h4>The 1978 argument for message passing</h4>
+            <p class="lecture-src">C.A.R. Hoare · Communicating Sequential Processes (1978)</p>
+          </header>
+          <div class="lecture-body">
+            <p><strong>The idea.</strong> Hoare proposes that input and output are basic programming primitives, and that parallel composition of communicating processes is a fundamental structuring method. Processes do not update shared global variables. They communicate through channels, and parallel composition orders the exchanges.</p>
+            <p><strong>Why it matters.</strong> This paper is the intellectual ancestor of the actor model as it is practiced today, and of Go's channels, Erlang's mailboxes and Durable Objects' RPC. The core claim is the same one Cloudflare makes. If the only way to touch state is to send a message to its owner, an entire class of concurrency bugs disappears.</p>
+            <p><strong>For Durable Objects.</strong> An object is the process. A method call is the message. Storage is private, and no other object shares it. When you are tempted to reach across objects synchronously, remember the paper's shape: communicate, do not share.</p>
+          </div>
+          <blockquote class="lecture-quote">"Input and output are basic primitives of programming ... parallel composition of communicating sequential processes is a fundamental program structuring method."<cite>CSP, abstract, 1978</cite></blockquote>
+        </aside>
+
+        <h3>One object, one place, one thread</h3>
+        <p>A Durable Object is hosted in exactly one Cloudflare location at a time. The platform's placement layer decides where. Requests for its ID from anywhere on Earth are routed there. Storage is private to the object, colocated with the compute, and replicated so that a data center failure does not lose acknowledged writes.</p>
+
+        <h3>How a write becomes durable</h3>
+        <p>Inside the object, SQLite runs in WAL mode. The runtime hooks the SQLite VFS and observes WAL frames. A <span class="term">storage replication service</span> batches those frames, by default up to 10 seconds or 16 MB. It uploads each batch as an object to durable object storage. It also uploads periodic full snapshots, so a fresh replica does not replay a year of history. Reconstruction means downloading the latest snapshot and replaying later batches in order.</p>
+        <p>This explains two things you can observe from the outside. Acknowledged writes survive machine loss. And write latency includes network work, which is why the runtime gives you caching and output gates instead of pretending writes are free.</p>
+
+        <h3>The gates live in the runtime</h3>
+        <p>Input and output gating are properties of the execution context that hosts the object, not of your code. Incoming events are held while storage work is outstanding. Outgoing messages are held until prior writes commit. If a commit fails, held messages are replaced with errors and the object restarts. You can read the implementation in the open-source runtime.</p>
+
+        <figure class="figure">
+  <div class="fig-scroll">
+    <svg class="fig-stg" viewBox="0 0 600 430" role="img" aria-label="Storage stack from application code and SQLite on one thread through the write-ahead log and replication service to object storage and periodic snapshots, with an output gate holding the response until the commit">
+      <defs>
+        <marker id="stg-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--line-2)"/>
+        </marker>
+      </defs>
+      <rect x="20" y="28" width="340" height="54" rx="5" fill="var(--panel-2)" stroke="var(--line-2)"/>
+      <text x="36" y="50" class="fig-strong">Application code + SQLite</text>
+      <text x="36" y="70" class="fig-small">same thread · no network</text>
+      <path d="M190 82 L 190 102" class="fig-line" marker-end="url(#stg-arrow)"/>
+      <rect x="20" y="106" width="340" height="54" rx="5" fill="var(--panel-2)" stroke="var(--line-2)"/>
+      <text x="36" y="128" class="fig-strong">SQLite WAL</text>
+      <text x="36" y="148" class="fig-small">WAL mode · frames via the VFS</text>
+      <path d="M190 160 L 190 180" class="fig-line" marker-end="url(#stg-arrow)"/>
+      <rect x="20" y="184" width="340" height="54" rx="5" fill="var(--panel-2)" stroke="var(--line-2)"/>
+      <text x="36" y="206" class="fig-strong">Storage replication service</text>
+      <text x="36" y="226" class="fig-small">batches WAL frames · up to <tspan class="fig-accent-text">10 s or 16 MB</tspan></text>
+      <path d="M190 238 L 190 258" class="fig-line" marker-end="url(#stg-arrow)"/>
+      <rect x="20" y="262" width="340" height="54" rx="5" fill="var(--panel-2)" stroke="var(--line-2)"/>
+      <text x="36" y="284" class="fig-strong">Durable object storage</text>
+      <text x="36" y="304" class="fig-small">one object per batch</text>
+      <path d="M392 289 L 366 289" class="fig-line" stroke-dasharray="4 3" marker-end="url(#stg-arrow)"/>
+      <rect x="392" y="262" width="188" height="54" rx="5" fill="var(--panel-2)" stroke="var(--line-2)"/>
+      <text x="408" y="284" class="fig-strong">Periodic snapshots</text>
+      <text x="408" y="304" class="fig-small">full snapshot + replay</text>
+      <path d="M190 316 L 190 348" class="fig-line" marker-end="url(#stg-arrow)"/>
+      <text x="202" y="338" class="fig-tiny">commit</text>
+      <rect x="20" y="352" width="340" height="54" rx="5" fill="var(--panel-2)" stroke="var(--line-2)"/>
+      <text x="36" y="374" class="fig-strong fig-accent-text">Output gate</text>
+      <text x="36" y="394" class="fig-small">response held until commit</text>
+      <path d="M360 379 L 388 379" class="fig-line" marker-end="url(#stg-arrow)"/>
+      <rect x="392" y="352" width="188" height="54" rx="5" fill="var(--panel-2)" stroke="var(--line-2)"/>
+      <text x="408" y="374" class="fig-strong">Response</text>
+      <text x="408" y="394" class="fig-tiny">to the client</text>
+    </svg>
+  </div>
+  <figcaption>The write path inside a Durable Object: WAL frames are batched by the replication service into object storage alongside periodic snapshots, while the output gate holds the response until the commit.</figcaption>
+</figure>
+
+<h3>workerd is open source</h3>
+        <p>The same runtime that powers production also runs locally under Wrangler and Miniflare. It can also be self-hosted. Newer releases support an experimental cluster mode where several <code>workerd</code> processes share nothing but an S3-compatible bucket.</p>
+        <div class="code-block" data-lang="bash">
+          <div class="code-head"><span class="code-lang">terminal</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code># Single node, local disk
+npx workerd serve ./app/wrangler.jsonc
+
+# Experimental cluster: several nodes, one bucket
+NODE_ID=node-a npx workerd serve --experimental ./app/wrangler.jsonc</code></pre>
+        </div>
+
+        <h3>How the cluster agrees without consensus</h3>
+        <p>The experimental cluster schema documents this. The bucket is the only coordination plane. Instances use conditional writes for leader election. Each object has one leader at a time, recorded with a monotonically increasing fencing epoch. An instance holds a lease, renewed every few seconds, with a 20-second expiry. A stale leader that wakes up after a partition is fenced by its epoch, not by wall-clock time. Nodes must agree on time within 30 seconds.</p>
+        <div class="callout note">
+          <span class="callout-title">Bucket contract</span>
+          <p>Conditional create, conditional overwrite, read-after-write consistency, and list-after-write consistency. A store that fails the startup probe is rejected. The bucket layout holds node leases, per-object leader records, per-epoch logs of SQLite pages, and compacted snapshots.</p>
+        </div>
+        <p>Output gating in the cluster is stricter than locally. Before releasing a response, the leader uploads the commit and re-reads its leader record to prove it still owns the epoch. A leader that lost ownership learns it before answering anyone.</p>
+
+        <h3>Read the runtime source as well as the docs</h3>
+        <p>Clone <code>cloudflare/workerd</code> and search <code>src/workerd/io/</code> for the <code>actor-*</code> files: actor cache, actor SQLite, actor state. Map each file to a concept you learned: the cache to automatic caching, the SQLite actor to the embedded database, the state to gates and lifecycle. Reading one real implementation is worth ten blog posts.</p>
+
+        <h3>The research lineage</h3>
+        <div class="entry-list">
+          <p class="entry"><strong>Durable Functions semantics.</strong> Burckhardt et al., OOPSLA 2021. Formal semantics for stateful serverless, including actors and workflows, with record-replay. It names Durable Objects as an example of the serverless-actor abstraction.</p>
+          <p class="entry"><strong>Halfmoon.</strong> SOSP 2023. Log-optimal fault tolerance for stateful serverless. It shows that logging only reads or only writes, not both, preserves exactly-once semantics at lower overhead.</p>
+          <p class="entry"><strong>MISO.</strong> CRDT-based middleware giving serverless functions data locality at the edge, with asynchronous replication instead of consensus per write.</p>
+          <p class="entry"><strong>GoldFish.</strong> IoT 2024. Wasm actors with short-term memory state, exploring how long an activation should keep its state between invocations.</p>
+        </div>
+
+        <p class="deliverable-line"><strong>Run it yourself, then trace it.</strong> Serve a small DO app with <code>workerd</code> on your machine. Write a two-page trace of one request: stub, placement, isolate, constructor, input gate, handler, SQLite and WAL, commit, output gate, response. Mark each stage with the file or doc that taught it to you.</p>
+      </section>
+
+      <!-- ============ PIPELINE ============ -->
+      <section id="pipeline" class="section">
+        <header class="section-head">
+          <h2>A request, end to end</h2>
+        </header>
+
+        <div class="pipeline-static">
+        <div class="fig-scroll">
+          <svg viewBox="0 0 720 96" role="img" aria-label="Eight stage pipeline from call to idle">
+              <defs>
+                <marker id="pipe-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--line-2)"/>
+                </marker>
+              </defs>
+              <g class="pipeline-node" data-node="0"><rect x="12" y="16" width="78" height="34" rx="4"/><text x="51" y="37">Call</text></g>
+              <g class="pipeline-node" data-node="1"><rect x="100" y="16" width="78" height="34" rx="4"/><text x="139" y="37">Route</text></g>
+              <g class="pipeline-node" data-node="2"><rect x="188" y="16" width="78" height="34" rx="4"/><text x="227" y="37">Start</text></g>
+              <g class="pipeline-node" data-node="3"><rect x="276" y="16" width="78" height="34" rx="4"/><text x="315" y="37">Gate</text></g>
+              <g class="pipeline-node" data-node="4"><rect x="364" y="16" width="78" height="34" rx="4"/><text x="403" y="37">Run</text></g>
+              <g class="pipeline-node" data-node="5"><rect x="452" y="16" width="78" height="34" rx="4"/><text x="491" y="37">Commit</text></g>
+              <g class="pipeline-node" data-node="6"><rect x="540" y="16" width="78" height="34" rx="4"/><text x="579" y="37">Reply</text></g>
+              <g class="pipeline-node" data-node="7"><rect x="628" y="16" width="78" height="34" rx="4"/><text x="667" y="37">Idle</text></g>
+              <path d="M90 33 L 96 33" class="pipeline-edge" data-edge="1" marker-end="url(#pipe-arrow)"/>
+              <path d="M178 33 L 184 33" class="pipeline-edge" data-edge="2" marker-end="url(#pipe-arrow)"/>
+              <path d="M266 33 L 272 33" class="pipeline-edge" data-edge="3" marker-end="url(#pipe-arrow)"/>
+              <path d="M354 33 L 360 33" class="pipeline-edge" data-edge="4" marker-end="url(#pipe-arrow)"/>
+              <path d="M442 33 L 448 33" class="pipeline-edge" data-edge="5" marker-end="url(#pipe-arrow)"/>
+              <path d="M530 33 L 536 33" class="pipeline-edge" data-edge="6" marker-end="url(#pipe-arrow)"/>
+              <path d="M618 33 L 624 33" class="pipeline-edge" data-edge="7" marker-end="url(#pipe-arrow)"/>
+              <text x="139" y="76" class="fig-tiny" text-anchor="middle">placement</text>
+              <text x="227" y="76" class="fig-tiny" text-anchor="middle">constructor</text>
+              <text x="315" y="76" class="fig-tiny" text-anchor="middle">input gate</text>
+              <text x="403" y="76" class="fig-tiny" text-anchor="middle">SQLite</text>
+              <text x="491" y="76" class="fig-tiny" text-anchor="middle">WAL · replica</text>
+              <text x="579" y="76" class="fig-tiny" text-anchor="middle">output gate</text>
+              <text x="667" y="76" class="fig-tiny" text-anchor="middle">hibernate</text>
+              <text x="51" y="76" class="fig-tiny" text-anchor="middle">stub</text>
+            </svg>
+        </div>
+        <ol class="stage-list">
+          <li><strong>1 · Call</strong> A Worker or client calls a method on a stub. The stub is bound to one object ID and carries no connection yet. Creating it does not start anything.</li>
+          <li><strong>2 · Route</strong> The platform resolves the ID to the object's current location. Every request for that ID converges on the same instance, from anywhere on Earth. A location hint can influence the choice. A jurisdiction can restrict it.</li>
+          <li><strong>3 · Start</strong> If the object is not in memory, the runtime starts an isolate and runs the constructor. Constructor work completes before any request event is delivered. This is where schema initialization belongs.</li>
+          <li><strong>4 · Gate in</strong> The event is delivered only when the input gate is open. No JavaScript is running and no storage operation is pending. If a previous event is mid-read-modify-write, this one waits.</li>
+          <li><strong>5 · Run</strong> Your handler executes on one thread. Reads hit the in-memory cache or the embedded SQLite. Synchronous SQL runs as a local C call measured in microseconds. Awaiting network I/O opens the input gate again.</li>
+          <li><strong>6 · Commit</strong> Writes land in the cache, then in SQLite's write-ahead log, then replicate to other locations. The runtime tracks the commit. This is the part that costs milliseconds, and the part that makes durability real.</li>
+          <li><strong>7 · Reply</strong> The output gate releases the response, or any outbound fetch, only after prior writes are durable. If the commit fails, held messages become errors and the object restarts. A client never sees success for a write that did not persist.</li>
+          <li><strong>8 · Idle</strong> The object stays warm for a few seconds, then may hibernate after 10 seconds idle if eligible. Non-hibernateable objects are evicted after 70 to 140 seconds. Sockets can outlive the object. In-memory state does not.</li>
+        </ol>
+      </div>
+
+        <h3>Variations on the same path</h3>
+        <div class="entry-list">
+          <p class="entry"><strong>Alarm.</strong> No stub. The alarm fires as an event, the constructor may run first, and the same gates apply. The handler has 15 minutes of wall time.</p>
+          <p class="entry"><strong>WebSocket message.</strong> The socket was accepted earlier. A message arrives as an event, wakes the object if needed, and runs <code>webSocketMessage</code>.</p>
+          <p class="entry"><strong>RPC method.</strong> Same pipeline as HTTP. One RPC session bills as one request. Calls made on an <code>RpcTarget</code> inside that session are not separately billed.</p>
+        </div>
+
+        <h3>Where it fails</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Stage</th><th>Symptom</th><th>Cause and fix</th></tr></thead>
+            <tbody>
+              <tr><td>Route</td><td><code>Too much load on Durable Objects</code></td><td>Stub-creation lookups are rate limited. Reuse stubs, back off.</td></tr>
+              <tr><td>Start</td><td>Constructor error resets the object</td><td>Migration threw. Catch, keep migrations small and idempotent.</td></tr>
+              <tr><td>Run</td><td>CPU limit or uncaught exception</td><td>Heavy synchronous work. Raise <code>cpu_ms</code> deliberately, or split work.</td></tr>
+              <tr><td>Run</td><td><code>Durable Object is overloaded</code></td><td>The single thread is saturated. Back off, reduce work, or split objects.</td></tr>
+              <tr><td>Commit</td><td>Storage timeout, object reset</td><td>Large operations such as <code>deleteAll()</code>. Progress is kept, retry is safe.</td></tr>
+              <tr><td>Reply</td><td>Response arrives late</td><td>The output gate is waiting on a commit. Batch writes, measure <code>rowsWritten</code>.</td></tr>
+              <tr><td>Idle</td><td>Unexpected cold start</td><td>Eviction is normal. There are no shutdown hooks. Persist incrementally.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ APPLIED ============ -->
+      <section id="phase-8" class="phase" data-phase="8">
+        <header class="phase-head">
+          <div class="phase-marker"><span class="phase-num">08</span><span class="phase-dur">applied</span></div>
+          <h2>AI agents and harnesses</h2>
+        </header>
+
+        <p>Most "agent" stacks are a request handler, a queue, a vector database, a session table, a scheduler, and glue. Durable Objects collapse that list. The object owns the identity, the memory, the turn, the schedule, and the connections. Everything else is a capability you compose in.</p>
+
+        <h3>Why the object is the right unit</h3>
+        <div class="entry-list">
+          <p class="entry"><strong>Identity.</strong> <code>getByName("user:123")</code> reaches the same agent from any Worker, any client, any region.</p>
+          <p class="entry"><strong>Isolated memory.</strong> Its own SQLite database holds messages, state, schedules, and queues. No shared tables, no tenant leaks.</p>
+          <p class="entry"><strong>One turn at a time.</strong> Tool calls, state writes, and stream chunks serialize without distributed locks.</p>
+          <p class="entry"><strong>Cheap sleep.</strong> Hibernation keeps WebSockets open at zero duration cost. Alarms wake it for scheduled work.</p>
+        </div>
+
+        <h3>The anatomy of a harness</h3>
+        <p>A harness is the loop around the model. It assembles context, calls the model, executes tools, feeds results back, streams to the client, persists, and decides whether to continue. The runtime underneath provides the durable object, the lifecycle, the scheduler, the sockets, and the session storage.</p>
+        <div class="code-block" data-lang="text">
+          <div class="code-head"><span class="code-lang">layer stack</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>client (React · useAgent)
+   ↕  WebSocket, hibernatable
+channel (WebSockets · state frames · callables)
+   ↕
+harness (the loop: context → model → tools → repeat)
+   ↕
+runtime (Durable Object · Lifecycle · SQLite · alarm)
+   ↕
+capabilities (State · Sessions · Scheduler · MCP · Queue · Workflows)
+   ↕
+tools (AI SDK tools · MCP servers · Code Mode · browser · container)</code></pre>
+        </div>
+
+        <h3>The minimal agent</h3>
+        <div class="code-block" data-lang="ts">
+          <div class="code-head"><span class="code-lang">typescript · Agents SDK</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>import { Agent, callable, routeAgentRequest } from "agents";
+
+export class CounterAgent extends Agent&lt;Env, { count: number }&gt; {
+  initialState = { count: 0 };
+
+  @callable()
+  increment(): number {
+    this.setState({ count: this.state.count + 1 });
+    return this.state.count;
+  }
+}
+
+export default {
+  fetch: (req: Request, env: Env) =&gt;
+    routeAgentRequest(req, env) ?? new Response("Not found", { status: 404 }),
+};</code></pre>
+        </div>
+        <div class="code-block" data-lang="ts">
+          <div class="code-head"><span class="code-lang">typescript · client</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>const agent = useAgent&lt;CounterAgent, { count: number }&gt;({
+  agent: "CounterAgent",
+  name: "demo",
+});
+await agent.stub.increment(); // callable over the socket</code></pre>
+        </div>
+
+        <h3>Durable execution inside the turn</h3>
+        <p>A turn is a critical section, not a transaction. Long work should not hold a request open. The SDK gives you fibers with idempotency keys and a SQLite-backed job queue driven by the single alarm. It also gives you schedules, and Workflows for multi-step runs that can wait days for a human.</p>
+        <div class="code-block" data-lang="ts">
+          <div class="code-head"><span class="code-lang">typescript · scheduling and durability</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>await this.schedule(60, "checkIn", { taskId });      // one-off
+await this.scheduleEvery(300, "poll");               // interval
+const child = await this.subAgent(Researcher, "r1"); // isolated child object
+const run = await this.runWorkflow("PROCESSING", { taskId });
+await this.approveWorkflow(run);                     // human in the loop</code></pre>
+        </div>
+
+        <h3>Memory and context</h3>
+        <ul>
+          <li><strong>State</strong> is one validated JSON value per agent, persisted automatically.</li>
+          <li><strong>Sessions</strong> store the conversation as a message tree in SQLite, with branches, search, and non-destructive compaction.</li>
+          <li><strong>Structured memory</strong> is just SQL. Your own tables beat generic memory widgets for domain facts.</li>
+          <li><strong>Semantic memory</strong> pairs Vectorize with Workers AI or an AI Gateway model for embeddings.</li>
+          <li><strong>AI Gateway</strong> adds caching, fallback, logging, and unified billing without vendor keys in the Worker.</li>
+        </ul>
+        <p>Context assembly is the engineering. Choose what enters the prompt window, in what order, with what budget, and what gets compacted. The model is the easy part.</p>
+
+        <h3>The execution ladder for generated code</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Rung</th><th>Mechanism</th><th>Use when</th></tr></thead>
+            <tbody>
+              <tr><td>Workspace</td><td>SQLite plus an R2-backed filesystem</td><td>The agent reads and writes files and notes.</td></tr>
+              <tr><td>Dynamic Worker</td><td>Code Mode, a fresh isolate in milliseconds</td><td>Generated code only calls your typed connector methods.</td></tr>
+              <tr><td>npm</td><td><code>@cloudflare/worker-bundler</code></td><td>The generated program needs real packages.</td></tr>
+              <tr><td>Browser</td><td>Browser Run tools</td><td>The task needs a real page and real clicks.</td></tr>
+              <tr><td>Container</td><td>Sandbox attached to the object</td><td>git, compilers, tests, arbitrary binaries, big memory.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Two case studies</h3>
+        <div class="callout head">
+          <span class="callout-title">One object as a small server</span>
+          <p>A <code>HubDO</code> Durable Object that gives several coding harnesses shared durable memory over MCP (<code>memory_set</code>, <code>memory_get</code>, <code>memory_list</code>, <code>memory_delete</code>), a durable job queue with an alarm scheduler, and a pluggable Linux runner. It runs on the free tier and remains portable to self-hosted <code>workerd</code>. This is the "one object as a small server" pattern in production form.</p>
+        </div>
+        <div class="callout head">
+          <span class="callout-title">A scoped CLI harness</span>
+          <p>A durable CLI harness built around a SQLite session that reopens the same conversation on later runs. It pairs coding tools with a scoped policy: workspace boundary, symlink-aware path resolution, opt-in writes, opt-in shell, and destructive command blocking. It shows the other half of agent engineering: controlling what the agent can do.</p>
+        </div>
+
+        <h3>If you already think in Effect</h3>
+        <p>The object is an adapter, not an application. Keep the Durable Object class thin: receive events from Cloudflare, forward them into a managed Effect runtime, and let services handle the logic. Platform capabilities become Layers, so business logic tests without Miniflare.</p>
+        <div class="code-block" data-lang="ts">
+          <div class="code-head"><span class="code-lang">typescript · DO as a shell</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>import { ManagedRuntime } from "effect";
+
+export class AgentDO extends DurableObject {
+  #runtime = ManagedRuntime.make(AppLayer);
+
+  async fetch(request: Request) {
+    return this.#runtime.runPromise(handleRequest(request));
+  }
+
+  async alarm() {
+    await this.#runtime.runPromise(recoverDueWork());
+  }
+}</code></pre>
+        </div>
+        <p>The Layer provides the object's context (state, environment, SQL, model client). The Effect programs stay pure and typed. The DO handles identity, lifecycle, and transport. That separation is worth it once an agent has more than a handful of dependencies.</p>
+
+        <h3>The head-of-engineering view</h3>
+        <ul>
+          <li><strong>Isolation is the product.</strong> One object per agent or conversation by default. Multiple sessions in one object only for drafts or namespaces.</li>
+          <li><strong>Assume resets.</strong> Deploys, evictions, and runtime restarts happen daily. Write state incrementally. Never keep the only copy in memory.</li>
+          <li><strong>Assume duplicates.</strong> Alarms and retries are at-least-once. External effects need stable IDs and receiver-side deduplication.</li>
+          <li><strong>Budget the failure modes.</strong> Overload, CPU limits, 128 MB of memory, six outbound connections at once, and alarm-driven cost loops.</li>
+          <li><strong>Watch the tail.</strong> A shared isolate means one heavy synchronous parse raises everyone's p99. Measure, do not assume.</li>
+          <li><strong>Buy the boring parts.</strong> Use the SDK for lifecycle, sockets, and scheduling. Spend your engineering on context, tools, evals, and policy.</li>
+        </ul>
+
+        <p class="deliverable-line"><strong>One deployed agent with a real job.</strong> Pick a job that takes minutes and involves tools, not a chat toy. Use one object per conversation. Add a scheduled check-in, a sub-agent, and an approval step. Then measure: requests, duration, rows written, rows read, and the cost of one conversation. Write down what would break if the object reset mid-turn.</p>
+      </section>
+
+      <section id="phase-9" class="phase" data-phase="9">
+        <header class="phase-head">
+          <div class="phase-marker"><span class="phase-num">09</span><span class="phase-dur">ongoing</span></div>
+          <h2>Capstones and niche builds</h2>
+        </header>
+
+        <h3>The capstone menu</h3>
+        <div class="entry-list">
+          <p class="entry"><strong>Collaborative editor · 3-7 days.</strong> Per-document object, Yjs CRDT, hibernating sockets, debounced snapshots to R2. Acceptance: two clients converge after concurrent edits, and the document survives an eviction.</p>
+          <p class="entry"><strong>Multiplayer game · 3-5 days.</strong> Per-match object running an XState actor. Persist the snapshot on every transition and restore on wake. Acceptance: a mid-game restart loses nothing, and a duplicate move is rejected.</p>
+          <p class="entry"><strong>Agent with memory · 4-7 days.</strong> One object per conversation, tools, a scheduled check-in, a sub-agent, and an approval step. Acceptance: it survives a reset mid-turn and reports its own cost per conversation.</p>
+          <p class="entry"><strong>Queue from scratch · 4-6 days.</strong> A coordinator object, storage shards, consumer shards, retries with backoff, and a dead-letter path. Acceptance: 10,000 messages, at-least-once delivery, no lost message under eviction.</p>
+          <p class="entry"><strong>Per-user database · 3-5 days.</strong> One object per user, auth at the Worker, pagination, and a control-plane index. Acceptance: a cross-tenant isolation test, and a written answer for what happens at 10 GB.</p>
+          <p class="entry"><strong>Self-hosted cluster · 5-10 days.</strong> workerd on two machines or containers, sharing one S3-compatible bucket. Acceptance: kill the leader, watch the object recover, and explain the fencing epoch in your own words.</p>
+        </div>
+
+        <h3>Niche implementations worth studying</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Pattern</th><th>Why it is interesting</th><th>Canonical example</th></tr></thead>
+            <tbody>
+              <tr><td>Rate limiter</td><td>Atomic check-and-increment. KV fails because a write may take 60 seconds to propagate, so every location sees "under limit".</td><td>Upstash benchmark, per-user objects</td></tr>
+              <tr><td>Webhook sequencing</td><td>Strict FIFO per webhook plus quota token buckets per project.</td><td>Hooksbase write-up</td></tr>
+              <tr><td>Session store / device relay</td><td>One object per session, hibernating sockets, tags for device identity.</td><td>TermOnMac relay</td></tr>
+              <tr><td>CRDT editor</td><td>The object is a server and a client of the CRDT at once. Awareness stays out of the document.</td><td>Tooning, CollabCanvas, y-partyserver</td></tr>
+              <tr><td>Pub/sub at scale</td><td>A logical room backed by many objects with a spreading strategy.</td><td><code>partysub</code></td></tr>
+              <tr><td>Per-entity D1</td><td>A database per user or preview becomes cheap when each database is one object.</td><td>D1 control plane</td>
+            </tr></tbody>
+          </table>
+        </div>
+        <p>Three platform surfaces are easy to miss. WebGPU runs only in local development and only from a Durable Object, with a compute-focused subset; production ML belongs on Workers AI. <code>ctx.container</code> lets the object start, exec into, snapshot and proxy a Linux VM, so every container is managed by a DO. And a DO can return a <code>ReadableStream</code>: when the Worker cancels the reader, the cancel propagates back into the object, which is how you stop a generator cleanly.</p>
+
+        <h3>How Cloudflare itself uses them</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Product</th><th>Shape</th><th>Reported outcome</th></tr></thead>
+            <tbody>
+              <tr><td>Queues v2</td><td>Coordinator object plus regional storage and consumer shards</td><td>Over 10x throughput, consumer concurrency 20 to 250, median latency ~200 ms to ~60 ms</td></tr>
+              <tr><td>D1</td><td>One SQLite object per database, replicas as separate objects</td><td>5.5 million databases, 15x live growth in a year</td></tr>
+              <tr><td>AI Gateway</td><td>Logs sharded per account and gateway into objects</td><td>10 million logs per object, over 3 billion logs processed</td></tr>
+              <tr><td>Stream Live</td><td>One live-config object per live input</td><td>Canonical broadcast state, resumable on another ingest server</td></tr>
+              <tr><td>Workers Builds</td><td>Scheduler object plus one object per build</td><td>Error detection across more than one million objects</td></tr>
+              <tr><td>Workflows v2</td><td>Engine object per instance, account object for the index</td><td>Limits raised to 50,000 concurrent instances and 300 creations per second</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout note">
+          <span class="callout-title">The pattern behind the pattern</span>
+          <p>Every one of these is the same move: split the system into a bounded control plane and many data-plane objects, then let object storage or KV carry configuration. The primitive scales because the entities are independent.</p>
+        </div>
+
+        <h3>War stories to internalize</h3>
+        <ul>
+          <li><strong>Preview deployments multiply objects.</strong> A development convenience became a five-figure bill. Treat previews as separate production populations with their own alarms, quotas, and cleanup.</li>
+          <li><strong>Analytics can under-report.</strong> Adaptive sampling and lag mean the dashboard is not the invoice. Reconcile with storage row counters.</li>
+          <li><strong>Hibernation traps cost real money.</strong> Standard WebSocket accepts, intervals, and open I/O pin the object and bill duration for hours.</li>
+          <li><strong>Spending limits are fences, not force fields.</strong> Enforce with delay, exclude stored data, and drop held alarms after 7 days. Add alerts and a kill switch.</li>
+        </ul>
+
+        <p class="deliverable-line"><strong>Two or three shipped capstones.</strong> One real-time, one agentic, one infrastructural is a well-rounded set. For each, keep a README with the architecture, the atom choice, the failure analysis, and the cost estimate.</p>
+      </section>
+
+      <section id="codemode" class="section">
+        <header class="section-head">
+          <h2>The Code Mode turn</h2>
+        </header>
+
+        <p>Classic tool calling is a conversation with a dispatcher. The model asks for one function, reads the result, thinks, and asks again. Every tool schema rides along on every turn, and every call costs a model round trip. Code Mode inverts this. The model writes a short program against typed connector methods, and a sandbox executes it. Loops, conditionals, joins and retries become code instead of another round trip.</p>
+
+        <div class="compare-split">
+          <div class="compare-col old">
+            <h4>Tool calling</h4>
+            <ul>
+              <li>All schemas in context on every turn.</li>
+              <li>One model round trip per call.</li>
+              <li>Orchestration happens in the model's head.</li>
+              <li>Error handling means another prompt.</li>
+            </ul>
+          </div>
+          <div class="compare-col new">
+            <h4>Code Mode</h4>
+            <ul>
+              <li>Tools discovered on demand with search and describe.</li>
+              <li>One program, many calls.</li>
+              <li>Orchestration happens in code.</li>
+              <li>Errors are exceptions you can handle.</li>
+            </ul>
+          </div>
+        </div>
+
+        <p>Once the model writes code, the unit of work stops being a message. It becomes a program that can run long, pause for approval, fail halfway, and resume. That is <span class="term">durable execution</span>, which is exactly the problem Durable Objects already solve.</p>
+
+        <h3>What the sources say</h3>
+
+        <div class="entry-list">
+          <div class="entry"><h4>Create a durable Code Mode runtime</h4><p class="src-line">Cloudflare docs · experimental · July 2026</p><p>A runtime for agent-generated code. Connectors subclass <code>CodemodeConnector&lt;Env&gt;</code> and implement <code>name()</code>, <code>instructions()</code> and <code>tools()</code>. A tool has a description, an optional schema, <code>execute</code>, optional <code>requiresApproval</code>, and optional <code>revert</code>. The connector name becomes a sandbox global. <code>createCodemodeRuntime({ ctx, executor, connectors })</code> returns a handle with <code>tool()</code>, <code>pending()</code>, <code>approve()</code>, <code>reject()</code>, <code>rollback()</code>, <code>executions()</code>, <code>saveSnippet()</code> and <code>snippets()</code>. <code>DynamicWorkerExecutor</code> runs the code in isolated Workers through a <code>worker_loaders</code> binding. Execution state lives in a Durable Object facet.</p><p>Approval resumes the same script by replay. Completed calls return recorded results instead of running again. Rejection stops the run without undoing earlier calls. Rollback compensates through each connector's <code>revert</code>.</p></div>
+
+          <div class="entry"><h4>Pi Durable</h4><p class="src-line">Earendil Engineering · October 2026</p><p>A harness for long-running agents, defined as storage plus the machinery to run conversations in parallel. Every unit of work is a task that checkpoints each step. After a crash, a new process resumes unfinished tasks, resends cut-off model requests, and reruns tool calls only when a tool declares <code>replay: "safe"</code>. A <code>requestId</code> makes submissions exactly-once. Conversations fork at any transcript point. Extensions bundle prompt sections, tools, hooks and tasks. Compaction runs as a background task. Storage backends cover memory, SQLite and JSONL, and the last two use no Node APIs, so an adapter can run them inside a Durable Object.</p><p>Durability belongs in a small transactional layer under the harness. Model calls, tool calls and code execution are replayable tasks, not side effects scattered through the loop.</p></div>
+
+          <div class="entry"><h4>dquickts</h4><p class="src-line">stencil-hq · GitHub · QuickJS fork</p><p>A fork of QuickJS that adds two things: durable execution and native TypeScript. You can suspend a running program mid-loop, serialize the entire heap to one byte buffer, and resume it in another process. The C API centers on <code>JS_RequestSuspend()</code>, <code>JS_Resume()</code>, <code>JS_WriteSnapshot()</code>, <code>JS_ReadSnapshot()</code>, with base and delta snapshots. It also runs <code>.ts</code> files directly, with no bundler or transpiler.</p><p>A runtime state that can hibernate and resume is the same idea as Durable Object hibernation, one layer lower. The project does not mention Durable Objects, so treat the relation as conceptual, not documented.</p></div>
+
+          <div class="entry"><h4>@tobi on X</h4><p class="src-line">x.com · inaccessible</p><p>X blocks automated reading, so I could not retrieve this post's text. I include it so the record is complete. I attribute nothing in this chapter to it, and I will not guess what it said.</p><p>I could not read this post, so I do not use it. Open the link yourself and judge it.</p></div>
+        </div>
+
+        <div class="entry-list">
+          <div class="entry"><h4>MCP connections should be as open as the web</h4><p class="src-line">rhys.dev · November 2026</p><p>Argues that adding an MCP server should feel like visiting a website, not submitting a plugin to a store. The agent connects from a URL or product name, scans the server's listed resources for anything malicious, and rescans whenever the tools change. A <code>/.well-known</code> path supplies provider information, including how to sign in and a proof of domain ownership. Marketplace listing becomes optional and earned by adoption.</p><p>Per-user MCP connection state, scan results and ownership proofs are durable per-user data. That is a natural Durable Object.</p></div>
+
+          <div class="entry"><h4>Code Mode: MCP without the context bloat</h4><p class="src-line">tj-zhang.com · February 2026, updated November 2026</p><p>MCP's context cost is a choice. Instead of injecting every tool definition, give the model one execution tool that accepts code, and expose the tools as callable functions. Discovery happens in code: filter a catalog by name or description, then call it. Cloudflare's Code Mode MCP server is the scale evidence. Its initial interface costs about 1,000 tokens, against 1.17 million for the full API as individual tools. Intermediate data can stay in variables instead of re-entering context.</p><p>Zhang's line: the useful boundary is between what the model must decide and what code can execute.</p></div>
+
+          <div class="entry"><h4>What if you don't need MCP at all?</h4><p class="src-line">Mario Zechner · November 2025</p><p>Uses browser automation as the case study. Playwright MCP ships 21 tools that consume 13.7k tokens, 6.8% of Claude's context. Chrome DevTools MCP ships 26 tools at 18.0k tokens, 9.0%. Such servers must cover every use case, are hard to extend, and are not composable. His alternative is four small Puppeteer scripts invoked through Bash, documented by a README of about 225 tokens that the agent reads only when needed.</p><p>Models already know Bash and JavaScript. A tiny CLI surface with on-demand help can beat a large typed catalog.</p></div>
+
+          <div class="entry"><h4>What is Codemode</h4><p class="src-line">Armin Ronacher · October 2026</p><p>Reflects on Pi 1.0 gaining MCP support through Codemode. He separates native harness tools from ordinary programs that Bash can compose. Native tools are things like <code>read</code>, or a tool that injects an actual image. His split is brains versus hands. The trusted harness runs on one machine, and the sandbox that runs Bash and tools may be another filesystem with different trust. Codemode runs harness-side in a QuickJS WASM sandbox with no network, filesystem or timers, so the only escape is more tool calls. It composes calls without routing everything through context and stashes state in the transcript with <code>store()</code>.</p><p>MCP benefits from Code Mode, but MCP servers do not target code-mode harnesses yet. They need structured content, consistent shapes, binary support and cross-server tool search. Durability remains unsolved.</p></div>
+        </div>
+
+        <h3>Where the four essays agree and disagree</h3>
+        <ul class="plain-list"><li><strong>Schemas are context.</strong> Every tool definition competes with the task itself.</li><li><strong>Discovery belongs in code.</strong> Search and describe at runtime instead of injecting everything.</li><li><strong>Keep data in variables.</strong> Intermediate results should not re-enter the transcript.</li><li><strong>Durability is the open edge.</strong> Programs need checkpoints, approvals and deterministic replay.</li></ul>
+
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Question</th><th>Rhys</th><th>Zhang</th><th>Zechner</th><th>Ronacher</th></tr></thead>
+            <tbody>
+              <tr><td>Is MCP the future?</td><td>Yes, as web-native endpoints</td><td>Neutral, it is one schema source</td><td>Often unnecessary</td><td>Valuable, but not ready for Code Mode</td></tr>
+              <tr><td>How should discovery work?</td><td>Well-known paths, DNS ownership, server scan</td><td>Catalog search inside the code sandbox</td><td>Read a README only when needed</td><td>Composable cross-server tool search, which does not exist yet</td></tr>
+              <tr><td>Main risk of Code Mode?</td><td>Supply-chain trust</td><td>Weak small models, limited evidence</td><td>Reinventing what Bash already does</td><td>Durability, binary data, double JSON escaping</td></tr>
+              <tr><td>Where does orchestration live?</td><td>Agent plus user-approved server</td><td>In code, decided by the model</td><td>In shell composition</td><td>Brains in the harness, hands in the sandbox</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Feel the context cost</h3>
+        
+
+        <p>One more data point from this machine: <a href="https://github.com/anomalyco/psychoscript">Psychoscript</a> (MIT) is a confined, resumable JavaScript interpreter for programs that call schema-described tools. It has no ambient I/O, no dynamic code, and no prototype mutation. A run can be suspended while it waits, saved to bytes, and resumed later in another process, and an idempotent host call re-runs by key. It also ships an Effect API as <code>psychoscript/effect</code>. That is the Code Mode philosophy taken to its end: the interpreter itself is the boundary, and durability is the ability to snapshot the waiting program.</p>
+
+<h3>What this means for Durable Objects</h3>
+        <p>The Code Mode turn makes three things durable: the program, the approvals, and the data it touches. A Durable Object is already the owner of all three for one entity. The Cloudflare runtime docs describe exactly that. Execution history, pending approvals and snippets persist across hibernation. Approval resumes a script by replay, and completed calls return recorded results.</p>
+        <p>Ronacher's complaint that durability remains unsolved is really a complaint about the general case. On this platform, the durable shell exists. The program record lives in the object. The sandbox that runs generated code is a Dynamic Worker, and it can be thrown away and replayed. The object hibernates between turns and wakes on the next message, alarm or approval.</p>
+        <p>Ronacher's brains-versus-hands split maps cleanly too. The object is the trusted brain: policy, memory, approvals, audit. The hands are the sandbox, the browser, or the container. They stay replaceable because they hold no authority of their own.</p>
+
+        <div class="callout note">
+          <span class="callout-title">The synthesis</span>
+          <p>Code Mode makes the model an author of programs. Durable execution makes those programs resumable. The four essays argue about where tools come from, how their schemas enter context, and whether MCP survives. They agree on the shape: a small interface, discovery on demand, data outside the transcript. Durable Objects answer the question they leave open, which is who remembers the program while nobody is running it.</p>
+        </div>
+      </section>
+
+      <!-- ============ PRODUCTION ============ -->
+      <section id="production" class="section">
+        <header class="section-head">
+          <h2>The production playbook</h2>
+        </header>
+
+        <h3>Deploying without breaking live objects</h3>
+        <p>A Durable Object can be running old code when you deploy. Code update strategies decide when it adopts the new version. <code>immediate</code> resets it right away. <code>deferred</code> lets it hibernate first, up to a <code>max_delay</code> (default 300 seconds, maximum 86400). Deferral is best effort. Each deployment starts its own timer per object, and when one expires the object adopts the latest deployed version, not necessarily the version that started that timer. <mark>The strategy applies to every class the Worker exports.</mark> Gradual deployments shift traffic while old objects keep serving; a Durable Object still runs only one version at a time. Migrations are separate: they run once per environment and each tag is permanent.</p>
+        <div class="code-block" data-lang="jsonc">
+          <div class="code-head"><span class="code-lang">wrangler.jsonc</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>"durable_objects": {
+  "bindings": [{ "name": "DOCS", "class_name": "Document" }],
+  "code_update_strategy": { "mode": "deferred", "max_delay": 60 }
+}</code></pre>
+        </div>
+        <p>Design for resets regardless of strategy. Persist progress as you go, make in-flight operations retryable, and never rely on in-memory state surviving a deploy. A reset loses memory, not storage. Bindings are also not inherited by Wrangler environments: declare them per environment, and remember that each environment's Worker name suffix means a separate object population.</p>
+
+        <h3>Testing that evicts</h3>
+        <p>The Vitest Workers integration runs tests inside workerd with isolated storage per file. Configure it with the Cloudflare plugin, then use its helpers to simulate the parts that usually bite in production.</p>
+        <div class="code-block" data-lang="ts">
+          <div class="code-head"><span class="code-lang">typescript · vitest.config.ts</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>import { defineConfig } from "vitest/config";
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
+
+export default defineConfig({
+  plugins: [cloudflareTest({ wrangler: { configPath: "./wrangler.jsonc" } })],
+});</code></pre>
+        </div>
+        <div class="code-block" data-lang="ts">
+          <div class="code-head"><span class="code-lang">typescript · vitest</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>import { env, runInDurableObject, runDurableObjectAlarm, evictDurableObject }
+  from "cloudflare:test";
+
+it("survives eviction and runs the alarm", async () =&gt; {
+  const stub = env.ROOMS.getByName("room:1");
+  await stub.addMessage("hello");
+  await evictDurableObject(stub);          // in-memory state is gone
+  expect(await stub.history()).toHaveLength(1);
+  await runDurableObjectAlarm(stub);       // fire the scheduled alarm
+});</code></pre>
+        </div>
+        <p><code>evictDurableObject</code> keeps WebSockets hibernating by default. Pass <code>{ webSockets: "close" }</code> when the test should tear them down. <code>listDurableObjectIds(env.ROOMS)</code> lists every instance the test created.</p>
+
+        <h3>Observability</h3>
+        <ul>
+          <li><code>wrangler tail</code> for live logs and exceptions. A WebSocket-upgraded request only logs when the socket closes, so do not tail a high-traffic Worker.</li>
+          <li>GraphQL datasets: <code>durableObjectsInvocationsAdaptiveGroups</code>, <code>durableObjectsPeriodicGroups</code>, <code>durableObjectsStorageGroups</code>, <code>durableObjectsSubrequestsAdaptiveGroups</code>. Filter request logs by <code>$workers.durableObjectId</code> to find one instance.</li>
+          <li>The memory chart is per isolate, not per object, and an isolate caps at 128 MB. Several objects of one class can share it.</li>
+          <li>Data Studio for SQLite data. Its queries hit production objects and bill like production traffic.</li>
+          <li>PITR bookmarks for recovery. They are not a backup and they are not visible in the dashboard.</li>
+          <li>Your own counters in SQLite for anything that must reconcile against the invoice.</li>
+        </ul>
+
+        <h3>Estimate the cost before you ship</h3>
+        <p>Five meters decide the bill. Duration bills a full 128 MB allocation per object whether it uses it or not, and idle time is free only while the object is <span class="term">hibernation-eligible</span>. SQLite storage has been billed since January 7, 2026.</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Meter</th><th>Workers Paid</th><th>Free</th></tr></thead>
+            <tbody>
+              <tr><td>Requests</td><td>1M included, then $0.15/M</td><td>100k/day</td></tr>
+              <tr><td>Duration</td><td>400k GB-s included, then $12.50/M</td><td>13k GB-s/day</td></tr>
+              <tr><td>Rows read</td><td>25B included, then $0.001/M</td><td>5M/day</td></tr>
+              <tr><td>Rows written</td><td>50M included, then $1.00/M</td><td>100k/day</td></tr>
+              <tr><td>Stored data</td><td>5 GB-month included, then $0.20/GB-month</td><td>5 GB total</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The docs' worked example is the hibernation argument in one line: 100 objects holding one WebSocket for a month cost <strong>$419.30</strong> with the standard API and <strong>$20.65</strong> with hibernation. Incoming WebSocket messages bill at 20:1, so 100 messages count as 5 requests. Every <code>setAlarm()</code> and every delete is a row written.</p>
+
+        <h3>Cost control is a feature</h3>
+        <ul>
+          <li>Configure a Durable Objects spending limit. It covers requests, duration and SQLite rows, but not stored data or the subscription fee, and it enforces with delay, so it is not an invoice cap. When it trips, calls fail with <code>Exceeded the account's spending cap for Durable Objects.</code> and held alarms older than 7 days are deleted.</li>
+          <li>Set billing alerts on rows read and rows written as well as requests.</li>
+          <li>Quota and clean up preview deployments. Each preview can create an independent object population.</li>
+          <li>Build an application kill switch and test it.</li>
+          <li>Batch writes. Index your queries. Never scan a table per request.</li>
+        </ul>
+
+        <h3>Security checklist</h3>
+        <ul>
+          <li>Authenticate and authorize at the Worker edge, before requests reach the object.</li>
+          <li>Never trust a client-supplied object name for ownership. Derive it from the authenticated user.</li>
+          <li>Validate message payloads at the boundary. A WebSocket message is untrusted input.</li>
+          <li>Keep secrets in environment bindings, never in SQLite or attachments.</li>
+          <li>Restrict outbound fetches when handling model-generated or user-generated URLs.</li>
+          <li>Isolate tenants by object. One object per tenant gives you a hard blast-radius boundary.</li>
+          <li>Know what the platform already covers: data is encrypted at rest (LUKS, AES-256) and in transit (TLS). That protects the disk, not your authorization model.</li>
+        </ul>
+
+        <h3>The reliability checklist</h3>
+        <ul class="checklist">
+          <li>Every external effect is idempotent, with a stable key.</li>
+          <li>State is persisted incrementally, never only at the end.</li>
+          <li>Alarms are armed only when work exists, after a <code>getAlarm()</code> check.</li>
+          <li>WebSockets use the Hibernation API, with state in attachments or storage.</li>
+          <li>Handlers back off on <code>overloaded</code> errors instead of retrying.</li>
+          <li>The hot object is sized and load-tested, with a plan for splitting.</li>
+          <li>Previews and test environments are quota-limited and cleaned up.</li>
+          <li>Spending limits, alerts, and a kill switch exist and were tested.</li>
+          <li>An export outside the platform exists for data you cannot lose.</li>
+          <li>Tests evict the object and run the alarm.</li>
+        </ul>
+
+        <h3>Failure modes, by their exact errors</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Error</th><th>Cause</th><th>Response</th></tr></thead>
+            <tbody>
+              <tr><td><code>database or disk is full: SQLITE_FULL</code></td><td>Object storage is exhausted.</td><td>Writes fail, but reads and deletes still work. Free space or raise the limit.</td></tr>
+              <tr><td><code>Durable Object is overloaded...</code></td><td>Queued requests or data exceed the object's capacity.</td><td>The error has <code>.overloaded</code>. Back off, do less per request, split the atom.</td></tr>
+              <tr><td><code>Your account is generating too much load on Durable Objects.</code></td><td>Stub-creation rate limit.</td><td>Cache IDs and stubs, spread lookups, retry after a wait.</td></tr>
+              <tr><td><code>Durable Object reset because its code was updated.</code></td><td>An update landed before hibernation.</td><td>Memory is gone, storage is intact. Make the work resumable.</td></tr>
+              <tr><td><code>Durable Object storage operation exceeded timeout...</code></td><td>A long storage operation, such as a huge <code>deleteAll()</code>.</td><td>Retry. Each call makes progress.</td></tr>
+              <tr><td><code>Your account is doing too many concurrent storage operations.</code></td><td>Too many parallel storage calls.</td><td>Batch with <code>get([keys])</code> and back off.</td></tr>
+              <tr><td><code>Exceeded the account's spending cap for Durable Objects.</code></td><td>The spending limit is active.</td><td>Raise or remove the limit. Held alarms older than 7 days are already gone.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warn">
+          <span class="callout-title">Known issues worth designing around</span>
+          <p><strong><mark>Global uniqueness is enforced when an event starts and when it touches storage.</mark></strong> A long event that never touches storage can go stale while another instance of the same ID exists elsewhere. The next storage access throws.<br>
+          <strong><code>wrangler dev</code> keeps object writes in memory</strong> unless the binding sets <code>script_name</code>. Do not treat it as a storage test.<br>
+          <strong>Enabling <code>wrangler tail</code> or dashboard logs requires a Worker code update.</strong><br>
+          <strong>Alarms in local dev can break after a hot reload.</strong> Restart <code>wrangler dev</code> after editing code.</p>
+        </div>
+      </section>
+
+      <!-- ============ REFERENCE ============ -->
+      <section id="mastery" class="section">
+        <header class="section-head">
+          <h2>Mastery checklist</h2>
+        </header>
+
+        <ul class="checklist">
+          <li>Explain DO vs Worker vs D1 vs KV vs R2 vs Queues, and pick the right primitive for a scenario.</li>
+          <li>Write, migrate, and index a SQLite schema inside an object, using both the KV and SQL APIs correctly.</li>
+          <li>Explain input gates, output gates, and caching, then predict the interleaving of a given snippet.</li>
+          <li>Design idempotent handlers for at-least-once delivery and automatic retries.</li>
+          <li>Implement a hibernating WebSocket server with attachment state that survives eviction.</li>
+          <li>Use alarms safely: one slot, retry counts, TTLs, and no self-rearming loops.</li>
+          <li>Model a multi-tenant system as a control plane plus a per-resource data plane.</li>
+          <li>Estimate cost from requests, duration, rows read, rows written, and stored data.</li>
+          <li>Debug a production issue with tail logs, metrics, Data Studio, and spending limits.</li>
+          <li>Trace a request through stub, placement, isolate, gates, SQLite, and response.</li>
+          <li>Self-host an app on workerd, and explain leader election and fencing epochs in the cluster model.</li>
+          <li>Design an agent harness on one object per conversation, with durable execution and bounded cost.</li>
+        </ul>
+      </section>
+
+      <section id="glossary" class="section">
+        <header class="section-head">
+          <h2>Glossary</h2>
+        </header>
+
+        <dl class="glossary-list">
+          <div class="glossary-item"><dt>Actor</dt><dd>An isolated stateful entity that communicates only by messages. A Durable Object is one.</dd></div>
+          <div class="glossary-item"><dt>Alarm</dt><dd>A durable, per-object timer. One at a time, at-least-once, retried with backoff.</dd></div>
+          <div class="glossary-item"><dt>Atom of coordination</dt><dd>The logical entity one object represents. The most important design choice.</dd></div>
+          <div class="glossary-item"><dt>Attachment</dt><dd>Up to 16 KiB of structured data stored with a WebSocket. Survives hibernation.</dd></div>
+          <div class="glossary-item"><dt>At-least-once</dt><dd>Delivery guarantee where a message may execute more than once. Requires idempotency.</dd></div>
+          <div class="glossary-item"><dt><code>blockConcurrencyWhile</code></dt><dd>Blocks all other events until a callback settles. For constructor initialization only.</dd></div>
+          <div class="glossary-item"><dt>Bookmark</dt><dd>A lexical token for a SQLite state at a point in time. Used by PITR, valid for 30 days.</dd></div>
+          <div class="glossary-item"><dt>Control plane</dt><dd>The low-volume administrative path: metadata, lifecycle, configuration.</dd></div>
+          <div class="glossary-item"><dt>Data plane</dt><dd>The high-volume path that does the actual work on resource data.</dd></div>
+          <div class="glossary-item"><dt>Durable Object ID</dt><dd>A 64-digit hex identifier. Derived from a name or random. Globally unique.</dd></div>
+          <div class="glossary-item"><dt>E-order</dt><dd>Messages sent from one stub are delivered in call order. The Cap'n Proto RPC heritage.</dd></div>
+          <div class="glossary-item"><dt>Epoch (fencing)</dt><dd>A monotonically increasing number that invalidates writes from a stale leader.</dd></div>
+          <div class="glossary-item"><dt>Eviction</dt><dd>Removal of the object from memory. Storage survives. The constructor runs on the next event.</dd></div>
+          <div class="glossary-item"><dt>Facet</dt><dd>A child object with isolated SQLite, run inside a parent agent's context.</dd></div>
+          <div class="glossary-item"><dt>Hibernation</dt><dd>Leaving memory while WebSockets stay open. Removes duration charges.</dd></div>
+          <div class="glossary-item"><dt>Input gate</dt><dd>Holds new events while storage operations are in progress.</dd></div>
+          <div class="glossary-item"><dt>Isolate</dt><dd>A V8 heap and execution context. Several objects may share one.</dd></div>
+          <div class="glossary-item"><dt>Jurisdiction</dt><dd>A restriction on where an object's data may live, for example <code>eu</code>.</dd></div>
+          <div class="glossary-item"><dt>Location hint</dt><dd>A suggestion for where a newly created object should run.</dd></div>
+          <div class="glossary-item"><dt>Migration</dt><dd>A permanent, ordered deployment step that creates or changes object classes.</dd></div>
+          <div class="glossary-item"><dt>Namespace</dt><dd>The binding that mints IDs and stubs for one object class.</dd></div>
+          <div class="glossary-item"><dt>Output gate</dt><dd>Holds outgoing messages until prior writes are durable.</dd></div>
+          <div class="glossary-item"><dt>PITR</dt><dd>Point-in-time recovery of a SQLite object via bookmarks, up to 30 days.</dd></div>
+          <div class="glossary-item"><dt>RPC</dt><dd>Calling methods on a stub as if local. The default way to talk to an object.</dd></div>
+          <div class="glossary-item"><dt><code>RpcTarget</code></dt><dd>A class whose instances cross RPC as live stubs rather than serialized copies.</dd></div>
+          <div class="glossary-item"><dt>SQLite-backed object</dt><dd>An object using the SQL storage backend. Required for the SQL API and PITR.</dd></div>
+          <div class="glossary-item"><dt>SRS</dt><dd>Storage replication service. Batches SQLite WAL frames and uploads them to durable storage.</dd></div>
+          <div class="glossary-item"><dt>Stub</dt><dd>A client handle to one object. Creating one wakes nothing.</dd></div>
+          <div class="glossary-item"><dt>Structured clone</dt><dd>The serialization rules for values crossing RPC and storage.</dd></div>
+          <div class="glossary-item"><dt>WAL</dt><dd>Write-ahead log. SQLite records changes there before checkpointing them.</dd></div>
+          <div class="glossary-item"><dt>workerd</dt><dd>The open-source Workers runtime. Runs locally, self-hosted, and in production.</dd></div>
+        </dl>
+      </section>
+
+      <section id="resources" class="section">
+        <header class="section-head">
+          <h2>Resource library</h2>
+        </header>
+
+        <div class="res-group">
+          <h4>Official documentation</h4>
+          <ul class="res-list">
+            <li><a href="https://developers.cloudflare.com/durable-objects/">Durable Objects overview</a></li>
+            <li><a href="https://developers.cloudflare.com/durable-objects/get-started/">Get started</a></li>
+            <li><a href="https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/">SQLite storage API</a></li>
+            <li><a href="https://developers.cloudflare.com/durable-objects/api/alarms/">Alarms</a></li>
+            <li><a href="https://developers.cloudflare.com/durable-objects/best-practices/websockets/">WebSockets and hibernation</a></li>
+            <li><a href="https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/">Rules of Durable Objects</a></li>
+            <li><a href="https://developers.cloudflare.com/durable-objects/best-practices/architecture-guidance/">Architecture guidance</a></li>
+            <li><a href="https://developers.cloudflare.com/durable-objects/platform/pricing/">Pricing</a> and <a href="https://developers.cloudflare.com/durable-objects/platform/limits/">limits</a></li>
+            <li><a href="https://developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/">Lifecycle</a>, <a href="https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/">class exports</a>, and <a href="https://developers.cloudflare.com/durable-objects/deployments/durable-objects-code-updates/">code updates</a></li>
+            <li><a href="https://developers.cloudflare.com/durable-objects/best-practices/error-handling/">Error handling</a> and <a href="https://developers.cloudflare.com/durable-objects/best-practices/automatic-retries/">automatic retries</a></li>
+            <li><a href="https://developers.cloudflare.com/durable-objects/examples/testing-with-durable-objects/">Testing Durable Objects</a></li>
+            <li><a href="https://developers.cloudflare.com/durable-objects/reference/data-location/">Data location</a> and <a href="https://developers.cloudflare.com/durable-objects/reference/data-security/">data security</a></li>
+            <li><a href="https://developers.cloudflare.com/workers/languages/rust/">Rust on Workers</a> and the <a href="https://developers.cloudflare.com/api/resources/durable_objects/subresources/namespaces/methods/list/">REST API</a></li>
+            <li><a href="https://developers.cloudflare.com/workers/runtime-apis/rpc/">Workers RPC</a></li>
+            <li><a href="https://developers.cloudflare.com/agents/">Agents on Cloudflare</a></li>
+            <li><a href="https://where.durableobjects.live/">where.durableobjects.live</a></li>
+          </ul>
+        </div>
+
+        <div class="res-group">
+          <h4>Cloudflare engineering blogs</h4>
+          <ul class="res-list">
+            <li><a href="https://blog.cloudflare.com/durable-objects-easy-fast-correct-choose-three/">Durable Objects: Easy, Fast, Correct, Choose three</a></li>
+            <li><a href="https://blog.cloudflare.com/sqlite-in-durable-objects/">Zero-latency SQLite storage in every Durable Object</a></li>
+            <li><a href="https://blog.cloudflare.com/introducing-workers-durable-objects/">Workers Durable Objects Beta: A New Approach to Stateful Serverless</a></li>
+            <li><a href="https://blog.cloudflare.com/durable-objects-ga/">Durable Objects, now Generally Available</a></li>
+            <li><a href="https://blog.cloudflare.com/how-we-built-cloudflare-queues/">Durable Objects aren't just durable, they're fast: a 10x speedup for Queues</a></li>
+            <li><a href="https://blog.cloudflare.com/d1-control-plane">Building D1: a Global Database</a></li>
+            <li><a href="https://blog.cloudflare.com/billions-and-billions-of-logs-scaling-ai-gateway-with-the-cloudflare">Billions and billions of logs: scaling AI Gateway</a></li>
+            <li><a href="https://blog.cloudflare.com/behind-the-scenes-with-stream-live-cloudflares-live-streaming-service">Behind the scenes with Stream Live</a></li>
+            <li><a href="https://blog.cloudflare.com/workers-builds-integrated-ci-cd-built-on-the-workers-platform">Workers Builds</a></li>
+            <li><a href="https://blog.cloudflare.com/workflows-v2">Workflows v2</a></li>
+            <li><a href="https://blog.cloudflare.com/spend-management">Spend Management</a></li>
+          </ul>
+        </div>
+
+        <div class="res-group">
+          <h4>Talks and video</h4>
+          <ul class="res-list">
+            <li><a href="https://www.youtube.com/watch?v=C5-741uQPVU">How Durable Objects and D1 Work, Josh Howard on Database School</a></li>
+            <li><a href="https://www.youtube.com/watch?v=k4UXEfZf3sc">Durable Objects Finally Make Sense</a></li>
+            <li><a href="https://www.youtube.com/watch?v=VBsqp3NutAE">Building durable agents with Durable Objects, Connect 2026</a></li>
+            <li><a href="https://www.cloudflare.com/connect/2026/session/why-modern-software-engineering-needs-durable-objects">Why modern software engineering needs Durable Objects</a></li>
+            <li><a href="https://www.cloudflare.com/connect/2026/session/self-hosting-durable-objects">Self-hosting Durable Objects, Ryan Dahl</a></li>
+          </ul>
+        </div>
+
+        <div class="res-group">
+          <h4>Papers</h4>
+          <ul class="res-list">
+            <li><a href="https://dl.acm.org/doi/10.1145/3485510">Durable Functions: Semantics for Stateful Serverless</a> (OOPSLA 2021)</li>
+            <li><a href="https://dl.acm.org/doi/10.1145/3600006.3613154">Halfmoon: Log-Optimal Fault-Tolerant Stateful Serverless Computing</a> (SOSP 2023)</li>
+            <li><a href="https://ieeexplore.ieee.org/document/10749737">MISO: A CRDT-based Middleware for Stateful Objects at the Edge</a></li>
+            <li><a href="https://dl.acm.org/doi/10.1145/3703790.3703797">GoldFish: Serverless Actors with Short-Term Memory State</a></li>
+            <li>Hoare, <em>Communicating Sequential Processes</em> (1978)</li>
+          </ul>
+        </div>
+
+        <div class="res-group">
+          <h4>Code to read</h4>
+          <ul class="res-list">
+            <li><a href="https://github.com/cloudflare/workerd">cloudflare/workerd</a></li>
+            <li><a href="https://github.com/cloudflare/agents">cloudflare/agents</a></li>
+            <li><a href="https://github.com/cloudflare/partykit">cloudflare/partykit (PartyServer, PartySocket, Y-PartyServer)</a></li>
+            <li><a href="https://github.com/cloudflare/workers-chat-demo">workers-chat-demo</a></li>
+            <li><a href="https://github.com/cloudflare/durable-objects-template">durable-objects-template</a></li>
+            <li><a href="https://github.com/cloudflare/workers-sdk">workers-sdk (Wrangler, Miniflare)</a></li>
+          </ul>
+        </div>
+
+        <div class="res-group">
+          <h4>Community write-ups</h4>
+          <ul class="res-list">
+            <li><a href="https://flaviocopes.com/cloudflare-durable-objects/">Flavio Copes: Durable Objects, state that lives in one place</a></li>
+            <li><a href="https://flaviocopes.com/self-host-durable-objects/">Flavio Copes: self-hosting with workerd</a></li>
+            <li><a href="https://thekevinwang.com/2024/05/11/on-durable-objects">Kevin Wang: On Durable Objects</a></li>
+            <li><a href="https://aicassindra.com/blogs/cloud/cloudflare_durable_objects.html">Belgavi.AI Lab: Durable Objects in depth</a></li>
+            <li><a href="https://medium.com/cloudflare-durable-objects-design-patterns">Cloudflare Durable Objects Design Patterns</a></li>
+            <li><a href="https://www.astahmer.dev/posts/multiplayer-state-machine-with-durable-objects">Multiplayer state machine with Durable Objects</a></li>
+            <li><a href="https://lucascarlson.net/2026/08/24/introducing-open-source-durable-objects">Durable Objects without Cloudflare</a> and <a href="https://qoneqo.id/blog/fencing-tokens-mailbox-table-durable-actors-on-postgres">fencing tokens on Postgres</a></li>
+            <li><a href="https://billflare.dev/cases/willmoss-durable-object-alarm">The 20-trillion-read alarm case</a> and <a href="https://workerfuse.com/blog/durable-objects-analytics-undercount">analytics undercount</a></li>
+          </ul>
+        </div>
+      </section>
+
+      <footer class="colophon">
+        <p>Course notes assembled December 2026 from Cloudflare documentation, engineering blogs, conference talks, community post-mortems, and research papers.</p>
+        <p class="colophon-small">Product behavior changes. Check <a href="https://developers.cloudflare.com/durable-objects/">the official docs</a> and your compatibility date before relying on a detail.</p>
+      </footer>
+    </article>
+  </main>
+</div>
+<script src="assets/app.js" defer></script>
+</body>
+</html>

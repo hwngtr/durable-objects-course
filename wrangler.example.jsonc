@@ -1,0 +1,9 @@
+{
+  "name": "durable-objects-course",
+  "compatibility_date": "2026-12-19",
+  "assets": {
+    "directory": "./dist"
+  }
+  // To serve on a custom domain, add:
+  // "routes": [{ "pattern": "example.com", "custom_domain": true }]
+}

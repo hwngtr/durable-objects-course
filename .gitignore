@@ -1,0 +1,14 @@
+# build output
+dist/
+
+# dependencies and local tooling
+node_modules/
+.wrangler/
+.dev.vars*
+.DS_Store
+
+# personal deploy config (copy wrangler.example.jsonc)
+wrangler.jsonc
+
+# working notes
+plans/
